@@ -2,13 +2,15 @@
 
 ## Deploy the existing Feedback service
 
-Run `make deploy SERVER_ADDRESS=YOUR_SERVER_IP` from this repository to build frontend assets, build the Linux AMD64 image, save and checksum `app.tgz`, upload the archive and deployment script, and update the existing Compose service `feedback`. The SSH user defaults to `deploy`, uploads go to `~/app`, and Compose runs from `/home/deploy/easygold-backend/docker`. It uses that Compose project's existing environment files, including `.env.feedback`. Supply SERVER_ADDRESS as a command argument or environment variable.
+Run `make deploy SERVER_ADDRESS=YOUR_SERVER_IP` or `make run-deploy SERVER_ADDRESS=YOUR_SERVER_IP` from this repository to build frontend assets, build the Linux AMD64 image, save and checksum `app.tgz`, upload the archive and deployment script, and update the existing Compose service `feedback`. Both commands perform the complete deployment, so `run-deploy` also works when the server has no archive yet. The SSH user defaults to `deploy`, uploads go to `~/app`, and Compose runs from `/home/deploy/easygold-backend/docker`. It uses that Compose project's existing environment files, including `.env.feedback`. Supply SERVER_ADDRESS as a command argument or environment variable.
 
 Override settings when needed, for example `make deploy VERSION=release-20261126 SERVER_ADDRESS=YOUR_SERVER_IP`. Available settings include REGISTRY (default `easy-gold-feedback`), VERSION (`latest`), PLATFORM (`linux/amd64`), SSH_USER (`deploy`), REMOTE_DIR (`app`) and COMPOSE_DIR (`/home/deploy/easygold-backend/docker`). Node dependencies, Docker and SSH access must already be available on the build machine.
 
 The script verifies the checksum and image architecture, saves the previous image as `easy-gold-feedback:rollback`, applies migrations, recreates the `feedback` service and checks `/up`. On failure after loading the image, it restores the previous image reference and recreates the service if replacement had started. Image rollback does not undo applied database migrations. The local archive is removed after a successful `make deploy` and retained on failure.
 
-For a retry with an archive already uploaded, use `make run-deploy SERVER_ADDRESS=YOUR_SERVER_IP` with the same VERSION. To resend a local archive, run `make upload SERVER_ADDRESS=YOUR_SERVER_IP` first. To save an existing local image, run `make save VERSION=YOUR_TAG`, then `make upload SERVER_ADDRESS=YOUR_SERVER_IP` and `make run-deploy SERVER_ADDRESS=YOUR_SERVER_IP VERSION=YOUR_TAG`. Build new archives from current code before deploying new changes.
+Uploads use rsync on both machines, retain interrupted transfers in `.feedback-upload-partial`, and retry up to three times with SSH keepalive enabled. After an interrupted deployment, run `make resume-deploy SERVER_ADDRESS=YOUR_SERVER_IP` with the same VERSION to finish uploading the retained local archive and deploy it without rebuilding. Use `make run-deploy` for new code changes.
+
+For a retry with an archive already uploaded, use `make deploy-remote SERVER_ADDRESS=YOUR_SERVER_IP` with the same VERSION. To resend a local archive, run `make upload SERVER_ADDRESS=YOUR_SERVER_IP` first. To save an existing local image, run `make save VERSION=YOUR_TAG`, then `make resume-deploy SERVER_ADDRESS=YOUR_SERVER_IP VERSION=YOUR_TAG`. Build new archives from current code before deploying new changes.
 
 ## Uploadable dist
 

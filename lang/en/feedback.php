@@ -1,6 +1,20 @@
 <?php
 
 return [
+    'customer_total_title' => 'Total Easy Gold customers',
+    'customer_total_hint' => 'Customer accounts from User Service · all dates and surveys · refreshed on page load at most every 5 minutes.',
+    'customer_answered_title' => 'Customers who answered',
+    'customer_answered_hint' => 'Each account with submitted feedback is counted once across all dates and surveys. Demo responses are excluded.',
+    'customer_unanswered_title' => 'Customers yet to answer (estimated)',
+    'customer_unanswered_estimate_hint' => 'Total customer accounts minus unique feedback respondents. Estimated from aggregate counts across all dates and surveys.',
+    'customer_participation_mismatch' => 'The respondent count exceeds the customer total. An estimate is unavailable until the counts are reconciled.',
+    'customer_total_updated' => 'Last updated:',
+    'customer_total_status' => [
+        'disabled' => 'The User Service customer total is disabled.',
+        'unconfigured' => 'User Service connection settings are incomplete or the environments do not match.',
+        'unavailable' => 'User Service is unavailable. The customer total could not be retrieved.',
+        'stale' => 'User Service could not be refreshed. Showing the last successful total.',
+    ],
     'export_dashboard_png' => 'Download PNG',
     'export_dashboard_working' => 'Preparing the dashboard image…',
     'export_dashboard_error' => 'Could not create the dashboard image. Wait for the charts to load and try again.',

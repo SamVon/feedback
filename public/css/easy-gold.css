@@ -178,6 +178,19 @@
 .eg-dashboard-date-field .fi-input-wrp-suffix .fi-icon { color: #30363d; width: 18px; height: 18px; }
 .eg-dashboard-summary, .eg-dashboard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .eg-dashboard-stat-stack { display: grid; gap: 20px; }
+.eg-dashboard-customer-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.eg-dashboard-customer-metrics > article { min-width: 0; }
+.eg-dashboard-customer-metrics > article + article { border-inline-start: 1px solid #e5eaf0; padding-inline-start: 24px; }
+.eg-dashboard-customer-metrics .eg-dashboard-card-heading { align-items: start; }
+.eg-dashboard-customer-answered { --dashboard-blue: #0f766e; }
+.eg-dashboard-customer-unanswered { --dashboard-blue: #a16207; }
+.eg-dashboard-customer-total-status { text-align: end; overflow-wrap: anywhere; }
+.eg-dashboard-customer-total-status:not(:empty) { margin-top: 16px; border-top: 1px solid #e5eaf0; padding-top: 8px; }
+@media (max-width: 1024px) {
+    .eg-dashboard-customer-metrics { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .eg-dashboard-customer-metrics > article + article { border-inline-start: 0; padding-inline-start: 0; border-top: 1px solid #e5eaf0; padding-top: 20px; }
+    .eg-dashboard-customer-total-status { text-align: start; }
+}
 .eg-dashboard-card { background: white; border: 1px solid #dfe5ea; border-radius: 14px; padding: 24px; min-width: 0; box-shadow: 0 2px 12px #163b5b06; }
 .eg-dashboard-card h2 { font-size: 18px; font-weight: 700; color: #333b43; line-height: 1.6; }
 .eg-dashboard-card h2 small { font-size: 14px; color: #69727d; }

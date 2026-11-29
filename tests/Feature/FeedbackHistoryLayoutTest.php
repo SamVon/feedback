@@ -42,6 +42,23 @@ class FeedbackHistoryLayoutTest extends FeedbackTest
         }
     }
 
+    public function test_recent_feedback_shows_escaped_customer_name_instead_of_account_id_and_respects_identity_permission(): void
+    {
+        [$response, $unnamed] = $this->history();
+        $response->update(['customer_name' => '<script>Customer name</script>']);
+        $text = $this->survey->questions()->where('type', 'text')->firstOrFail();
+        $unnamed->answers()->create(['question_id' => $text->id, 'text_value' => 'Feedback without a customer name']);
+
+        $this->actingAs($this->staff)->get(Dashboard::getUrl())->assertOk()
+            ->assertSee('&lt;script&gt;Customer name&lt;/script&gt;', false)->assertDontSee('<script>Customer name</script>', false)
+            ->assertSee('<strong>—</strong>', false)->assertSee('Feedback without a customer name')
+            ->assertDontSeeText('history-a')->assertDontSeeText('history-b');
+
+        $viewer = User::factory()->create(['active' => true, 'permissions' => ['analytics.read', 'feedback.read']]);
+        $this->actingAs($viewer)->get(Dashboard::getUrl())->assertOk()->assertSee('Feedback without a customer name')
+            ->assertDontSee('Customer name')->assertDontSeeText('history-a')->assertDontSeeText('history-b');
+    }
+
     public function test_dashboard_gender_counts_unique_accounts_and_uses_latest_reported_gender_within_filters(): void
     {
         [$first, $latest, $popup] = $this->history();
@@ -242,6 +259,7 @@ class FeedbackHistoryLayoutTest extends FeedbackTest
         $this->assertSame($url, $page->instance()->getTable()->getRecordUrl($a));
 
         $this->get($url)->assertOk()->assertSee('Private history name')->assertSee('02000123456')->assertSee('5 / 5')
+            ->assertDontSeeText('history-a')->assertDontSee(__('feedback.customer_user_id'))
             ->assertSee('&lt;script&gt;first-history-comment&lt;/script&gt;', false)->assertDontSee('<script>first-history-comment</script>', false)
             ->assertSee('search=020%200012-3456', false);
         $this->get(FeedbackResource::getUrl('view', ['record' => $b->id]))->assertOk()->assertSee('2 / 5')->assertDontSee('first-history-comment');

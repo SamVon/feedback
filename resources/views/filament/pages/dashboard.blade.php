@@ -1,6 +1,7 @@
 <x-filament-panels::page>
     @php
         $summary = $this->summary();
+        $customerTotal = $this->customerTotal();
         $genderSummary = $this->respondentGenders();
         $genderRows = [
             ['key' => 'Female', 'label' => __('feedback.gender_values.Female'), 'color' => '#1c6398'],
@@ -31,6 +32,36 @@
             @include('filament.partials.feedback-tabs', ['active' => 'dashboard'])
             <section class="eg-dashboard-overview">
                 {{ $this->filtersForm }}
+                <section class="eg-dashboard-card eg-dashboard-customer-total" aria-label="{{ __('feedback.customer_total_title') }}">
+                    <div class="eg-dashboard-customer-metrics">
+                        <article aria-labelledby="dashboard-customer-total-title">
+                            <div class="eg-dashboard-card-heading"><h2 id="dashboard-customer-total-title">{{ __('feedback.customer_total_title') }}</h2><span class="eg-dashboard-icon"><x-filament::icon icon="heroicon-o-user-group" /></span></div>
+                            <p class="eg-dashboard-number">{{ $customerTotal['total'] === null ? '—' : number_format($customerTotal['total']) }}</p>
+                            <p class="eg-dashboard-muted">{{ __('feedback.customer_total_hint') }}</p>
+                        </article>
+                        <article class="eg-dashboard-customer-answered" aria-labelledby="dashboard-customer-answered-title">
+                            <div class="eg-dashboard-card-heading"><h2 id="dashboard-customer-answered-title">{{ __('feedback.customer_answered_title') }}</h2><span class="eg-dashboard-icon"><x-filament::icon icon="heroicon-o-chat-bubble-left-right" /></span></div>
+                            <p class="eg-dashboard-number">{{ number_format($customerTotal['answered']) }}</p>
+                            <p class="eg-dashboard-muted">{{ __('feedback.customer_answered_hint') }}</p>
+                        </article>
+                        <article class="eg-dashboard-customer-unanswered" aria-labelledby="dashboard-customer-unanswered-title">
+                            <div class="eg-dashboard-card-heading"><h2 id="dashboard-customer-unanswered-title">{{ __('feedback.customer_unanswered_title') }}</h2><span class="eg-dashboard-icon"><x-filament::icon icon="heroicon-o-clock" /></span></div>
+                            <p class="eg-dashboard-number">{{ $customerTotal['unanswered'] === null ? '—' : number_format($customerTotal['unanswered']) }}</p>
+                            <p class="eg-dashboard-muted">{{ __('feedback.customer_unanswered_estimate_hint') }}</p>
+                            @if($customerTotal['total'] !== null && $customerTotal['answered'] > $customerTotal['total'])
+                                <p class="eg-dashboard-muted" role="status">{{ __('feedback.customer_participation_mismatch') }}</p>
+                            @endif
+                        </article>
+                    </div>
+                    <div class="eg-dashboard-customer-total-status" role="status">
+                        @if($customerTotal['updated_at'])
+                            <p class="eg-dashboard-muted">{{ __('feedback.customer_total_updated') }} <time datetime="{{ $customerTotal['updated_at'] }}">{{ \Carbon\CarbonImmutable::parse($customerTotal['updated_at'])->setTimezone('Asia/Vientiane')->format('d/m/Y H:i') }}</time></p>
+                        @endif
+                        @if($customerTotal['status'] !== 'ready')
+                            <p class="eg-dashboard-muted">{{ __('feedback.customer_total_status.'.$customerTotal['status']) }}</p>
+                        @endif
+                    </div>
+                </section>
                 <div class="eg-dashboard-summary">
                     <div class="eg-dashboard-stat-stack">
                         <article class="eg-dashboard-card eg-dashboard-stat">
@@ -111,7 +142,9 @@
                         @forelse($recent as $response)
                             <article class="eg-dashboard-feedback">
                                 <div class="eg-dashboard-feedback-content">
-                                    <div class="eg-dashboard-feedback-heading"><strong>{{ $response->actor_user_id }}</strong></div>
+                                    @can('customer_identity.read')
+                                        <div class="eg-dashboard-feedback-heading"><strong>{{ $response->customer_name ?: '—' }}</strong></div>
+                                    @endcan
                                     @foreach($response->answers->filter(fn ($answer) => filled($answer->text_value)) as $answer)
                                         <p>“{{ $answer->text_value }}”</p>
                                     @endforeach

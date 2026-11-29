@@ -3,8 +3,9 @@
 return [
     'timezone' => 'Asia/Vientiane',
     'staff_auth' => env('FEEDBACK_STAFF_AUTH', 'disabled'),
-    'customer_jwt_secret' => env('FEEDBACK_CUSTOMER_JWT_SECRET'),
+    'customer_jwt_secret' => env('ES_JWT_SECRET'),
     'test_unlimited_popup' => env('FEEDBACK_TEST_UNLIMITED_POPUP', false),
+    'customer_total_enabled' => env('FEEDBACK_USER_SERVICE_TOTAL_ENABLED', true),
     'customer_sync' => [
         'live_enabled' => env('FEEDBACK_USER_SERVICE_SYNC_ENABLED', false),
         'request_interval_ms' => env('FEEDBACK_USER_SERVICE_REQUEST_INTERVAL_MS', 1000),

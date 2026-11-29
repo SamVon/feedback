@@ -65,7 +65,10 @@ class EditOtherQuestion extends Page
     #[Unexposed]
     public function getBreadcrumbs(): array
     {
-        return [];
+        return [
+            OtherQuestionResource::getUrl('index') => __('feedback.other_questions'),
+            $this->getTitle(),
+        ];
     }
 
     public function form(Schema $schema): Schema

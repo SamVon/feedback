@@ -1,6 +1,20 @@
 <?php
 
 return [
+    'customer_total_title' => 'ຈຳນວນລູກຄ້າ Easy Gold ທັງໝົດ',
+    'customer_total_hint' => 'ບັນຊີລູກຄ້າຈາກ User Service · ທຸກຊ່ວງເວລາ ແລະ ທຸກແບບສຳຫຼວດ · ອັບເດດເມື່ອເປີດໜ້າ ຢ່າງຫຼາຍທຸກ 5 ນາທີ.',
+    'customer_answered_title' => 'ຈຳນວນລູກຄ້າທີ່ຕອບແລ້ວ',
+    'customer_answered_hint' => 'ນັບແຕ່ລະບັນຊີທີ່ສົ່ງຄຳຕອບສຳເລັດພຽງຄັ້ງດຽວ ໃນທຸກຊ່ວງເວລາ ແລະ ທຸກແບບສຳຫຼວດ.',
+    'customer_unanswered_title' => 'ຈຳນວນລູກຄ້າທີ່ຍັງບໍ່ຕອບ (ປະມານ)',
+    'customer_unanswered_estimate_hint' => 'ຈຳນວນລູກຄ້າທັງໝົດ ລົບ ຈຳນວນຜູ້ຕອບທີ່ບໍ່ຊ້ຳກັນ. ຄາດຄະເນຈາກຍອດລວມໃນທຸກຊ່ວງເວລາ ແລະ ທຸກແບບສຳຫຼວດ.',
+    'customer_participation_mismatch' => 'ຈຳນວນຜູ້ຕອບຫຼາຍກວ່າຈຳນວນລູກຄ້າທັງໝົດ. ຍັງບໍ່ສາມາດຄຳນວນຄ່າປະມານໄດ້ ຈົນກວ່າຈະກວດສອບຍອດໃຫ້ກົງກັນ.',
+    'customer_total_updated' => 'ອັບເດດລ່າສຸດ:',
+    'customer_total_status' => [
+        'disabled' => 'ປິດການດຶງຈຳນວນລູກຄ້າຈາກ User Service.',
+        'unconfigured' => 'ການຕັ້ງຄ່າເຊື່ອມຕໍ່ User Service ບໍ່ຄົບ ຫຼື ສະພາບແວດລ້ອມບໍ່ກົງກັນ.',
+        'unavailable' => 'ບໍ່ສາມາດດຶງຈຳນວນລູກຄ້າຈາກ User Service ໄດ້.',
+        'stale' => 'ອັບເດດຈາກ User Service ບໍ່ສຳເລັດ. ສະແດງຍອດທີ່ດຶງສຳເລັດລ່າສຸດ.',
+    ],
     'export_dashboard_png' => 'ດາວໂຫຼດ PNG',
     'export_dashboard_working' => 'ກຳລັງກຽມຮູບ Dashboard…',
     'export_dashboard_error' => 'ບໍ່ສາມາດສ້າງຮູບ Dashboard ໄດ້. ກະລຸນາລໍຖ້າໃຫ້ກຣາຟໂຫຼດສຳເລັດ ແລ້ວລອງໃໝ່.',

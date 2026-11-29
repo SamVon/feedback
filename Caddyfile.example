@@ -1,0 +1,7 @@
+# Add this site block to the existing Caddy configuration; do not replace other sites.
+# This upstream assumes Caddy runs on the server host, outside Docker.
+# If Caddy is a container, join a shared Docker network and use the web service address.
+feedback.example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8080
+}

@@ -97,7 +97,7 @@ Idempotency-Key: <unique-key-for-this-operation>
 
 Feedback Service ตรวจ JWT และอ่าน user ID จาก claim `_id` และตรวจว่า role เป็น `CUSTOMER` ไม่ต้องส่ง `actor_user_id` หรือ service token จากแอป ค่า user ID ใน body ไม่ถูกนำมาใช้แทน JWT
 
-ฝั่งเซิร์ฟเวอร์ตั้ง `FEEDBACK_CUSTOMER_JWT_SECRET` ให้ตรวจลายเซ็น HS256 ของ Customer JWT ได้ แอปใช้เฉพาะ JWT ที่ได้รับจากการเข้าสู่ระบบ
+ฝั่งเซิร์ฟเวอร์ตั้ง `ES_JWT_SECRET` ให้ตรวจลายเซ็น HS256 ของ Customer JWT ได้ แอปใช้เฉพาะ JWT ที่ได้รับจากการเข้าสู่ระบบ
 
 **Idempotency:** การ retry operation เดิมให้ใช้ key และ payload เดิม การสร้าง operation ใหม่ให้ใช้ key ใหม่ แยก key ของ eligibility, event และ response ออกจากกัน Key ใช้อักษร ตัวเลข `.`, `_`, `:`, `-` ได้ ความยาว 1–128 ตัวอักษร หากใช้ key เดิมกับ payload ต่างกันอาจได้ `409 Conflict`
 
@@ -192,6 +192,8 @@ Accept: application/json
 
 ตรวจ `channels.always_on` ก่อนเปิดให้ตอบ คำถามที่ส่งกลับมามีเฉพาะคำถามที่เปิดใช้งานในเวอร์ชันเผยแพร่แล้ว เช่น rating, choice และ text หากไม่มีแบบสอบถามที่เผยแพร่และรองรับ source ที่ขอ Config จะตอบ `404` ใช้ UUID จาก response จริงเมื่อทดสอบ
 
+`questions[].comment` ของคำถาม rating รองรับทั้ง `auto_prompt` และ `always_on` รวมในรายการ `surveys[]` โดย `channels` เป็น `["auto_prompt", "always_on"]` แอปแสดงช่องข้อความ optional ตาม label และ max_length จาก config แล้วส่งใน `answers[].text_value` ของ rating answer เดียวกัน คำถามชนิด `text` ยังส่งเป็น answer แยกตาม question_id ของคำถามนั้น
+
 สวิตช์ **ເປີດໜ້າຄຳຄິດເຫັນ** จัดการที่ **Settings → Customer Service → แก้ไข** แล้วบันทึกร่างและเผยแพร่ เมื่อปิด Config จะส่ง `customer_service.enabled: false` และ `channels.always_on: false` ทั้งระดับบนสุดและแต่ละรายการใน `surveys[]` แอปต้องซ่อนหรือปิดทางเข้าหน้า Feedback และไม่เปิดให้ส่งคำตอบ Always-On โดย Pop-up หลังธุรกรรมยังใช้ `channels.auto_prompt` แยกกัน API ปฏิเสธคำตอบใหม่หลังปิด แม้ผู้ใช้เปิดฟอร์มค้างไว้ แต่ยังคืน receipt เดิมเมื่อ retry คำตอบที่บันทึกสำเร็จแล้ว Config ไม่ให้แคช (`Cache-Control: private, no-store`); แอปควรอ่าน Config ใหม่เมื่อกลับเข้าหน้าบริการ ไม่ใช้ค่าที่เก็บค้างในแอป
 
 ## 5. POST `/eligibility`
@@ -218,7 +220,7 @@ Idempotency-Key: eligibility-buy-transaction-001
 |---|---|
 | `survey_version_id` | UUID ระดับบนสุดจาก `GET /config?source=auto_prompt` ที่โหลดคำถามชุดนี้ |
 | `transaction_id` | ID ธุรกรรมจากแอป สูงสุด 100 ตัวอักษร |
-| `transaction_type` | `BUY_GOLD` หรือ `SALE_GOLD` |
+| `transaction_type` | `BUY_GOLD`, `SALE_GOLD`, `WITHDRAW_GOLD`, `INVESTMENT`, `AUTO_BUY_SALE_GOLD` หรือ `GOLDEN_GIFT` ต้องเปิดใช้ใน Rules ที่เผยแพร่แล้ว |
 | `transaction_occurred_at` | เวลาธุรกรรมที่แอปรายงาน เป็น UTC และไม่อยู่ในอนาคต |
 
 ตัวอย่างเมื่อผ่านและสร้าง invitation ใหม่ `201 Created`:
@@ -351,7 +353,7 @@ Idempotency-Key: response-page-001
   "source": "always_on",
   "submitted_at": "2026-11-19T08:03:00Z",
   "answers": [
-    {"question_id": "22222222-2222-4222-8222-222222222222", "rating_value": 4},
+    {"question_id": "22222222-2222-4222-8222-222222222222", "rating_value": 4, "text_value": "บริการดี อยากให้รวดเร็วขึ้น"},
     {"question_id": "55555555-5555-4555-8555-555555555555", "text_value": "อยากให้เพิ่มตัวกรองในประวัติธุรกรรม"}
   ],
   "metadata": {"app_version": "1.0.0", "os": "ios"}
@@ -360,11 +362,11 @@ Idempotency-Key: response-page-001
 
 | ชนิดคำถาม | ฟิลด์คำตอบ |
 |---|---|
-| `rating` | `question_id` และ `rating_value` เป็นจำนวนเต็ม 1–5 เพิ่ม `option_ids` จากเหตุผลของคะแนนนั้นตามการตั้งค่าคำถาม |
+| `rating` | `question_id` และ `rating_value` เป็นจำนวนเต็ม 1–5 เพิ่ม `option_ids` จากเหตุผลของคะแนนนั้นตามการตั้งค่าคำถาม และส่ง `text_value` เป็น comment optional ตาม `comment.max_length` |
 | `choice` | `question_id` และ `option_ids` ของคำถามเดียวกัน ตามจำนวนที่ `max_choices` อนุญาต |
 | `text` | `question_id` และ `text_value` ตาม `max_length` ของคำถาม |
 
-ส่งคำถามที่ `required=true` ให้ครบ หากหน้า Feedback มีความคิดเห็นเพิ่มเติม ให้ส่งผ่านคำถามชนิด `text` เป็นรายการแยก ฟิลด์ `metadata` ไม่บังคับ และ `os` รองรับ `android`, `ios`, `other`
+ส่งคำถามที่ `required=true` ให้ครบ หน้า Feedback ส่ง comment ใน rating answer ได้ และยังต้องตอบคำถามชนิด `text` ที่บังคับแยกต่างหาก ฟิลด์ `metadata` ไม่บังคับ และ `os` รองรับ `android`, `ios`, `other`
 
 ตัวอย่าง response เมื่อบันทึกใหม่ (`201 Created`):
 
@@ -400,6 +402,13 @@ Content-Type: application/json
   "message": "Daily feedback limit reached."
 }
 ```
+
+
+### เพศในคำตอบ Feedback
+
+`POST /api/v1/feedback/responses` รับ `gender` ที่ระดับบนสุดของ body แบบ optional เป็น `"Male"`, `"Female"` หรือ `null` ใช้ได้ทั้ง `auto_prompt` และ `always_on` หากไม่มีข้อมูลให้ละ field หรือส่ง null แอปส่งจากข้อมูลโปรไฟล์ โดยไม่ใช้ JWT สำหรับฟิลด์นี้
+
+ค่านี้บันทึกเป็น snapshot ของ submission แบบเข้ารหัส แสดงในหน้ารายละเอียดสำหรับผู้มีสิทธิ์อ่านข้อมูลลูกค้า และไม่เพิ่มลงใน receipt แอปเก่าที่ไม่ส่ง field ยังใช้ได้ตามเดิม เมื่อ retry ต้องคง gender และ body เดิม การเปลี่ยน gender ภายใต้ submission ID เดิมจะได้ 409
 
 ## 8. การจัดการข้อผิดพลาด
 

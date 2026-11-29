@@ -15,7 +15,7 @@
 | ช่องทาง | คำถามที่ config ส่งกลับ | วิธีส่งความคิดเห็น |
 |---|---|---|
 | `auto_prompt` — Pop-up หลังธุรกรรม | rating ที่เปิดใช้งาน พร้อมเหตุผลตามคะแนน | `text_value` ใน answer ของ rating เป็น optional; label `ຄຳແນະນຳເພີ່ມເຕີມ` |
-| `always_on` — หน้า Feedback | rating และ Other Questions ชนิด choice/text ที่เปิดใช้งาน | answer ของ text question แยกต่างหาก; rating ไม่รับ `text_value` |
+| `always_on` — หน้า Feedback | rating และ Other Questions ชนิด choice/text ที่เปิดใช้งาน | rating รับ `text_value` เป็น comment optional; text question ส่ง answer แยกต่างหาก |
 
 หน้า Admin ตั้งคะแนน 5,4,3,2,1 ไว้เป็นชุดเริ่มต้น แต่ข้อความเหตุผลเป็นข้อมูลที่ Admin ต้องกำหนดตามแต่ละคะแนน ไม่ใช้เหตุผลหรือ UUID จากภาพตัวอย่างเป็นค่าใน production การบันทึก draft ยังไม่เปลี่ยน config จนกว่าจะผ่าน workflow และ publish
 

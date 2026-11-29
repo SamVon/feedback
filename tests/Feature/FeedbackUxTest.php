@@ -334,6 +334,28 @@ class FeedbackUxTest extends TestCase
         $this->assertSame(str_repeat('e', 150), SurveyVersion::where('status', 'draft')->firstOrFail()->questions()->where('code', $comment->code)->firstOrFail()->label['en']);
     }
 
+    public function test_other_question_editor_breadcrumb_returns_to_list_above_create_and_edit_cards(): void
+    {
+        [$staff, $version] = $this->setupSurvey();
+        $this->actingAs($staff);
+        $question = $version->questions->firstWhere('type', 'text');
+
+        foreach (['en', 'lo'] as $locale) {
+            foreach (['/admin/other-questions/create' => 'create_question', '/admin/other-questions/'.$question->id.'/edit' => 'edit_other_question_title'] as $url => $title) {
+                $response = $this->withSession(['feedback_locale' => $locale])->get($url)->assertOk()
+                    ->assertSeeInOrder(['class="fi-breadcrumbs"', 'class="eg-other-question-editor"'], false);
+                $document = new \DOMDocument;
+                @$document->loadHTML('<?xml encoding="utf-8" ?>'.$response->getContent());
+                $xpath = new \DOMXPath($document);
+                $link = $xpath->query('//nav[@class="fi-breadcrumbs"]//a')->item(0);
+                $this->assertNotNull($link);
+                $this->assertSame('/admin/other-questions', parse_url($link->getAttribute('href'), PHP_URL_PATH));
+                $this->assertSame(__('feedback.other_questions', [], $locale), trim($link->textContent));
+                $this->assertSame(__('feedback.'.$title, [], $locale), trim($xpath->query('//nav[@class="fi-breadcrumbs"]//*[@aria-current="page"]')->item(0)->textContent));
+            }
+        }
+    }
+
     public function test_other_question_editor_keeps_published_records_and_permissions(): void
     {
         [$staff, $version] = $this->setupSurvey();

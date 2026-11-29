@@ -22,7 +22,6 @@
             <div class="eg-customer-detail-profile">
                 <div class="eg-customer-detail-avatar"><img src="{{ asset('images/easy-gold-mark.svg') }}" alt="Easy Gold" /></div>
                 <dl>
-                    <div><dt>{{ __('feedback.customer_user_id') }}</dt><dd>{{ $customer->actor_user_id }}</dd></div>
                     @can('customer_identity.read')
                         <div><dt>{{ __('feedback.name') }}</dt><dd>{{ $customer->display_name ?: '—' }}</dd></div>
                         <div><dt>{{ __('feedback.customer') }}</dt><dd>{{ $customer->phone ?: '—' }}</dd></div>

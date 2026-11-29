@@ -6,6 +6,7 @@ use App\Application\Access;
 use App\Application\Analytics;
 use App\Application\Exports;
 use App\Application\ReportFilters;
+use App\Application\UserServiceCustomerTotal;
 use App\Filament\Resources\FeedbackResource;
 use App\Filament\Support\FilterFields;
 use App\Filament\Widgets\Trend;
@@ -36,6 +37,19 @@ class Dashboard extends \Filament\Pages\Dashboard
     public function respondentGenders(): array
     {
         return app(Analytics::class)->respondentGenders(auth()->user(), $this->dataFilters());
+    }
+
+    public function customerTotal(): array
+    {
+        $total = app(UserServiceCustomerTotal::class)->read(auth()->user());
+        $answered = ReportFilters::query(['exclude_demo' => true])
+            ->where('actor_user_id', '!=', '')->distinct()->count('actor_user_id');
+
+        return $total + [
+            'answered' => $answered,
+            'unanswered' => $total['total'] !== null && $answered <= $total['total']
+                ? $total['total'] - $answered : null,
+        ];
     }
 
     public function choiceSummary(): array

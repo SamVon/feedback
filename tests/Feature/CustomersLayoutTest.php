@@ -209,6 +209,7 @@ class CustomersLayoutTest extends FeedbackTest
         $this->actingAs($this->staff);
         $url = CustomerDetail::getUrl(['record' => $member->id]);
         $this->get($url)->assertOk()->assertSee(__('feedback.customer_detail_title'))->assertSee('=Secret customer')
+            ->assertDontSeeText('layout-a')->assertDontSee(__('feedback.customer_user_id'))
             ->assertSee('4 / 5')->assertSee(__('feedback.customer_other_answers'))
             ->assertSee('&lt;script&gt;saved feedback&lt;/script&gt;', false)->assertDontSee('<script>saved feedback</script>', false);
         $page = Livewire::test(Customers::class);
@@ -238,7 +239,7 @@ class CustomersLayoutTest extends FeedbackTest
         $member = CohortMember::where('actor_user_id', 'layout-a')->firstOrFail();
         $viewer = User::factory()->create(['active' => true, 'permissions' => ['customers.read', 'feedback.read']]);
         $url = CustomerDetail::getUrl(['record' => $member->id]);
-        $this->actingAs($viewer)->get($url)->assertOk()->assertDontSee('Secret customer')->assertSee('layout-a');
+        $this->actingAs($viewer)->get($url)->assertOk()->assertDontSee('Secret customer')->assertDontSeeText('layout-a');
         Livewire::test(CustomerDetail::class, ['record' => $member->id])->assertDontSee('Secret customer');
         $viewer->update(['permissions' => ['customers.read']]);
         $this->get($url)->assertForbidden();

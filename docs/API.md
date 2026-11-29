@@ -51,9 +51,9 @@ Config รับ `source=auto_prompt|always_on` เพิ่มเติมไ�
 - Pop-up ต้องเรียก config ด้วย `source=auto_prompt`: คืนเฉพาะคำถาม `rating` ที่ enabled พร้อมเหตุผลตามคะแนน 1–5; ไม่ส่งคำถาม `choice`/`text` จาก Other Questions
 - หน้า Feedback เรียก `source=always_on`: คืนทั้ง rating และ choice/text ที่ enabled ตามลำดับ
 - ใช้กฎเดียวกันกับทั้ง `survey.questions`, `app_config.questions` และการตรวจ submission: ส่ง Other Question เข้า auto_prompt ได้ 422; required ของ Other Questions ไม่ทำให้ Pop-up บังคับตอบคำถามที่ไม่ได้แสดง
-- คำถาม rating ใน Pop-up มีช่องคำแนะนำเพิ่มเติมแบบ optional (`ຄຳແນະນຳເພີ່ມເຕີມ`) เป็นส่วนหนึ่งของคำตอบดาว ไม่ใช่ Other Question เพิ่ม `comment: {channels:["auto_prompt"], field:"text_value", required:false, max_length:<question.max_length>, label:{en:"Additional comments",lo:"ຄຳແນະນຳເພີ່ມເຕີມ"}}` ใน config คำถามดาว
-- ส่ง `text_value` พร้อม `question_id`, `rating_value` และ `option_ids` (เมื่อเปิดเหตุผล) ใน answer เดียวได้เฉพาะ auto_prompt ไม่ส่ง/ส่ง null/ส่งค่าว่างได้; ข้อความเกิน max_length ตอบ 422 บันทึกพร้อมคะแนน/เหตุผล/receipt แบบ atomic และข้อความเป็นส่วนหนึ่งของ idempotency payload
-- หน้า Feedback ยังใช้คำถาม text ของ Other Questions สำหรับความคิดเห็นตาม version; ไม่เพิ่ม textarea ของ rating ซ้ำใน always_on
+- คำถาม rating ใน Pop-up และหน้า Feedback มีช่องคำแนะนำเพิ่มเติมแบบ optional (`ຄຳແນະນຳເພີ່ມເຕີມ`) เป็นส่วนหนึ่งของคำตอบดาว ไม่ใช่ Other Question เพิ่ม `comment: {channels:["auto_prompt","always_on"], field:"text_value", required:false, max_length:<question.max_length>, label:{en:"Additional comments",lo:"ຄຳແນະນຳເພີ່ມເຕີມ"}}` ใน config คำถามดาว
+- ส่ง `text_value` พร้อม `question_id`, `rating_value` และ `option_ids` (เมื่อเปิดเหตุผล) ใน answer เดียวได้ทั้ง auto_prompt และ always_on ไม่ส่ง/ส่ง null/ส่งค่าว่างได้; ข้อความเกิน max_length ตอบ 422 บันทึกพร้อมคะแนน/เหตุผล/receipt แบบ atomic และข้อความเป็นส่วนหนึ่งของ idempotency payload
+- หน้า Feedback แสดง comment ของ rating ได้ และยังต้องแสดงคำถาม text ของ Other Questions ตาม version โดยส่งคำตอบแยก question_id
 - ทุก question มี `channels`: rating เป็น `["auto_prompt","always_on"]`, choice/text เป็น `["always_on"]` สำหรับ adapter แยกช่องทาง
 - กรณีไม่ส่ง source ยังคงคืนชุดคำถามสำหรับหน้า Feedback เพื่อรักษา contract เดิม; backend ที่เรียก Pop-up ต้องส่ง source ให้ถูกต้อง ไม่ส่งชุดคำถามรวมไปวาด Pop-up
 - ถ้าไม่มีคำถามดาว enabled: `app_config.channels.auto_prompt=false`, config ของ Pop-up มี questions ว่าง และ eligibility ปฏิเสธ 422
