@@ -19,6 +19,7 @@ use Filament\Forms\Components\Hidden;
 use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Enums\FiltersResetActionPosition;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -88,6 +89,13 @@ class RuleResource extends ReadOnlyResource
 
     public static function table(Table $table): Table
     {
+        $table->filtersFormColumns(1)
+            ->filtersResetActionPosition(FiltersResetActionPosition::Footer)
+            ->filtersApplyAction(fn (Action $action): Action => $action
+                ->label(__('feedback.question_apply_filters'))->icon('heroicon-o-magnifying-glass'))
+            ->filtersResetAction(fn (Action $action): Action => $action
+                ->label(__('feedback.question_reset_filters'))->icon('heroicon-o-arrow-path')->color('gray')->outlined()->button());
+
         if ($table->getLivewire() instanceof ListRules && $table->getLivewire()->showsDailyLimit()) {
             return $table
                 ->query(DailyFeedbackLimit::query()->with('editor'))
@@ -157,9 +165,12 @@ class RuleResource extends ReadOnlyResource
     private static function historyDateFilter(string $column): Filter
     {
         return Filter::make('edited_at')->schema([
-            FilterFields::dateTime('from', __('feedback.from')),
-            FilterFields::dateTime('until', __('feedback.until')),
-        ])->columns(2)->query(fn (Builder $query, array $data): Builder => ReportFilters::applyDateRange($query, $data, $column));
+            FilterFields::dateTime('from', __('feedback.from'))
+                ->default(fn (): string => now('Asia/Vientiane')->subMonthNoOverflow()->startOfDay()->format('Y-m-d H:i:s')),
+            FilterFields::dateTime('until', __('feedback.until'))
+                ->default(fn (): string => now('Asia/Vientiane')->endOfDay()->startOfMinute()->format('Y-m-d H:i:s')),
+        ])->columns(['default' => 1, 'sm' => 2])->columnSpanFull()
+            ->query(fn (Builder $query, array $data): Builder => ReportFilters::applyDateRange($query, $data, $column));
     }
 
     public static function getPages(): array

@@ -20,6 +20,8 @@ use App\Models\DailyFeedbackLimit;
 use App\Models\ExportJob;
 use App\Models\FeedbackAnswer;
 use App\Models\FeedbackResponse;
+use App\Models\RuleVersion;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
@@ -154,5 +156,40 @@ class DateTimeFiltersTest extends FeedbackTest
         $outsideLimit->forceFill(['created_at' => '2026-11-24 17:01:00'])->save();
         Livewire::withQueryParams(['tab' => 'daily-limit'])->test(ListRules::class)->filterTable('edited_at', $this->minuteRange())
             ->assertCanSeeTableRecords([$insideLimit])->assertCanNotSeeTableRecords([$outsideLimit]);
+    }
+
+    public function test_rules_default_to_one_calendar_month_and_reset_restores_dates_in_both_tabs(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-03-31 12:00:00', 'Asia/Vientiane')->utc());
+        $this->actingAs($this->staff);
+        $times = ['2026-02-27 16:59:59', '2026-02-27 17:00:00', '2026-03-31 16:59:59', '2026-03-31 17:00:00'];
+        $rules = [];
+        $limits = [];
+        foreach ($times as $index => $time) {
+            $rules[] = RuleVersion::create([
+                'version' => 100 + $index, 'status' => 'draft', 'rules' => $this->rule->rules,
+                'created_at' => $time, 'updated_at' => $time,
+            ]);
+            $limit = DailyFeedbackLimit::create(['response_limit' => 3, 'editor_id' => $this->staff->id]);
+            $limit->forceFill(['created_at' => $time])->save();
+            $limits[] = $limit;
+        }
+
+        foreach ([[], ['tab' => 'daily-limit']] as $parameters) {
+            $records = $parameters ? $limits : $rules;
+            $page = Livewire::withQueryParams($parameters)->test(ListRules::class)
+                ->assertSet('tableFilters.edited_at.from', '2026-02-28 00:00:00')
+                ->assertSet('tableFilters.edited_at.until', '2026-03-31 23:59:00')
+                ->assertCanSeeTableRecords([$records[1], $records[2]])
+                ->assertCanNotSeeTableRecords([$records[0], $records[3]]);
+
+            $page->filterTable('edited_at', ['from' => '2026-03-31', 'until' => '2026-03-31'])
+                ->assertCanNotSeeTableRecords([$records[1]])
+                ->call('resetTableFiltersForm')
+                ->assertSet('tableFilters.edited_at.from', '2026-02-28 00:00:00')
+                ->assertSet('tableFilters.edited_at.until', '2026-03-31 23:59:00')
+                ->assertCanSeeTableRecords([$records[1], $records[2]])
+                ->assertCanNotSeeTableRecords([$records[0], $records[3]]);
+        }
     }
 }

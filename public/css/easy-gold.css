@@ -261,7 +261,17 @@
 .eg-rules-overview dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .eg-rules-overview .fi-badge { width: fit-content; }
 .eg-rules-page .fi-ta-header-cell { white-space: nowrap; }
+.eg-rules-page .fi-ta-filters { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 16px; width: 100%; }
+.eg-rules-page .fi-ta-filters-header { display: none; }
+.eg-rules-page .fi-ta-filters > .fi-sc { flex: 1 1 26rem; max-width: 38rem; min-width: 0; }
+.eg-rules-page .fi-ta-filters-actions-ctn { justify-content: flex-start; flex-wrap: wrap; gap: 12px; margin-top: 0; }
+.eg-rules-page .fi-ta-filters .fi-input-wrp { width: 100%; }
 @media (max-width: 800px) { .eg-rules-overview { grid-template-columns: 1fr; padding: 14px; } }
+@media (max-width: 640px) {
+    .eg-rules-page .fi-ta-filters > .fi-sc { max-width: none; }
+    .eg-rules-page .fi-ta-filters-actions-ctn { width: 100%; }
+    .eg-rules-page .fi-ta-filters-actions-ctn .fi-btn { flex: 1; }
+}
 
 .eg-rules-duration { display: flex; min-height: 2.5rem; align-items: center; padding-inline: 12px; border: 1px solid #dfe4ea; border-radius: 8px; background: #f8f9fa; }
 .eg-rules-transaction-choices input.fi-checkbox-input { border-radius: 50%; width: 1.2rem; height: 1.2rem; }

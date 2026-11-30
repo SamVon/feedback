@@ -202,6 +202,7 @@ return [
     'submission_rate_window' => 'ຊ່ວງເວລາຈຳກັດຄຳຕອບ (ວິນາທີ)',
     'invitation_lifetime' => 'ອາຍຸຄຳເຊີນ (ວິນາທີ)',
     'feedback_center' => 'ຄະແນນ ແລະ ຄຳຄິດເຫັນ',
+    'feedback_report' => 'ລາຍງານການໃຫ້ຄະແນນ ແລະ ຄຳຄິດເຫັນ',
     'feedback_reports' => 'ລາຍງານຄະແນນ ແລະ ຄຳຄິດເຫັນ',
     'ratings_responses' => 'ຄະແນນ ແລະ ຄຳຕອບ',
     'manage_surveys' => 'ຈັດການຄຳຖາມແບບສອບຖາມ',

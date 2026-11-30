@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Resources\FeedbackResource;
 use App\Filament\Resources\OtherQuestionResource;
 use App\Filament\Resources\RatingQuestionResource;
 use App\Filament\Resources\RuleResource;
@@ -40,10 +39,10 @@ class FeedbackCenter extends Page
     public function menuCards(): array
     {
         $cards = [
-            [FeedbackResource::canViewAny(), 'feedback_history', 'heroicon-o-chat-bubble-left-right', FeedbackResource::getUrl()],
+            [Dashboard::canAccess(), 'feedback_report', 'heroicon-s-clipboard-document-list', Dashboard::getUrl()],
             [RatingQuestionResource::canViewAny(), 'rating_questions', 'heroicon-s-star', RatingQuestionResource::getUrl()],
             [OtherQuestionResource::canViewAny(), 'other_questions', 'heroicon-s-question-mark-circle', OtherQuestionResource::getUrl()],
-            [RuleResource::canViewAny(), 'manage_rules', 'heroicon-s-cog-6-tooth', RuleResource::getUrl()],
+            [RuleResource::canViewAny(), 'manage_rules', 'heroicon-s-cog', RuleResource::getUrl()],
         ];
 
         return collect($cards)->filter(fn (array $card): bool => $card[0])->map(fn (array $card): array => [

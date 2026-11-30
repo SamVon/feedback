@@ -11,6 +11,7 @@ use App\Application\Invitations;
 use App\Application\PopupPolicy;
 use App\Application\ReportFilters;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\FeedbackCenter;
 use App\Filament\Resources\Pages\ListSurveys;
 use App\Filament\Widgets\Metrics;
 use App\Jobs\BuildFeedbackExport;
@@ -297,14 +298,27 @@ class FeedbackTest extends TestCase
     public function test_feedback_center_only_shows_authorized_destinations(): void
     {
         $this->get('/admin/feedback-center')->assertRedirect('/admin/login');
+        $this->withSession(['feedback_locale' => 'en']);
         $viewer = User::factory()->create(['active' => true, 'permissions' => ['feedback.read']]);
         $this->actingAs($viewer)->get('/admin/feedback-center')->assertOk()
             ->assertSee('Choose an available page from the sidebar.')
             ->assertDontSee('Manage rating questions')
             ->assertDontSee('Configure pop-up rules')
             ->assertDontSee('Manage survey questions')
+            ->assertDontSee('Rating and feedback report')
             ->assertDontSee('Feedback reports &amp; exports', false);
         $this->get('/admin/rules')->assertForbidden();
+
+        $analyst = User::factory()->create(['active' => true, 'permissions' => ['analytics.read']]);
+        $this->actingAs($analyst)->get(FeedbackCenter::getUrl())->assertOk()
+            ->assertSee('Rating and feedback report');
+        $this->assertSame([[
+            'label' => __('feedback.feedback_report'),
+            'icon' => 'heroicon-s-clipboard-document-list',
+            'url' => Dashboard::getUrl(),
+        ]], (new FeedbackCenter)->menuCards());
+        $this->withSession(['feedback_locale' => 'lo'])->get(FeedbackCenter::getUrl())->assertOk()
+            ->assertSee('ລາຍງານການໃຫ້ຄະແນນ ແລະ ຄຳຄິດເຫັນ');
     }
 
     public function test_staff_pages_and_livewire_render_in_both_locales(): void

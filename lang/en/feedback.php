@@ -202,6 +202,7 @@ return [
     'submission_rate_window' => 'Rate window (seconds)',
     'invitation_lifetime' => 'Invitation lifetime (seconds)',
     'feedback_center' => 'Ratings & feedback',
+    'feedback_report' => 'Rating and feedback report',
     'feedback_reports' => 'Feedback reports & exports',
     'ratings_responses' => 'Ratings & responses',
     'manage_surveys' => 'Manage survey questions',
