@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
 class CohortMember extends Record
 {
     protected function casts(): array
@@ -21,5 +23,10 @@ class CohortMember extends Record
     public function latestFilteredResponse()
     {
         return $this->belongsTo(FeedbackResponse::class, 'latest_response_id');
+    }
+
+    public function responses(): HasMany
+    {
+        return $this->hasMany(FeedbackResponse::class, 'actor_user_id', 'actor_user_id');
     }
 }

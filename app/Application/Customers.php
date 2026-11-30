@@ -10,10 +10,42 @@ use App\Models\PromptEvent;
 use App\Models\SurveyVersion;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 final class Customers
 {
+    public function transactions(User $user, array $filters, string $source = 'complete'): Builder
+    {
+        $filters = ReportFilters::validate(array_replace($filters, ['source' => 'auto_prompt']));
+        $roster = $this->listing($user, $filters, $source, answeredOnly: true)->withoutEagerLoads();
+        $responses = ReportFilters::query($filters)->whereHas('answers')->select('id', 'actor_user_id', 'received_at');
+        if ($user->can('customer_identity.read')) {
+            $responses->addSelect('customer_name', 'customer_phone');
+        }
+        $rows = DB::query()->fromSub($roster->toBase(), 'customer_roster')
+            ->joinSub($responses->toBase(), 'customer_transactions', 'customer_transactions.actor_user_id', '=', 'customer_roster.actor_user_id')
+            ->select('customer_roster.actor_user_id', 'customer_roster.identity_complete', 'customer_roster.cohort_snapshot_id',
+                'customer_roster.invitation_count', 'customer_roster.shown_count')
+            ->selectRaw("CONCAT('feedback:', customer_transactions.id) as id, customer_transactions.received_at as latest_at, 1 as response_count");
+        if ($user->can('customer_identity.read')) {
+            $rows->selectRaw('COALESCE(customer_transactions.customer_name, customer_roster.display_name) as display_name')
+                ->selectRaw('COALESCE(customer_transactions.customer_phone, customer_roster.phone) as phone')
+                ->selectRaw('(customer_transactions.customer_name IS NOT NULL OR customer_roster.app_reported_name) as app_reported_name')
+                ->selectRaw('(customer_transactions.customer_phone IS NOT NULL OR customer_roster.app_reported_phone) as app_reported_phone');
+        }
+        if ($user->can('feedback.read')) {
+            $rows->addSelect('customer_transactions.id as latest_response_id');
+        }
+        $query = CohortMember::query()->fromSub($rows, 'cohort_members');
+        if ($user->can('feedback.read')) {
+            $query->with('latestFilteredResponse.answers.question', 'latestFilteredResponse.answers.options',
+                'latestFilteredResponse.context', 'latestFilteredResponse.version.survey');
+        }
+
+        return $query;
+    }
+
     public function listing(User $user, array $filters, string $source = 'complete', bool $answeredOnly = false): Builder
     {
         Access::check($user, 'customers.read');
@@ -48,6 +80,13 @@ final class Customers
                 ->orderByDesc('received_at')->orderByDesc('id')->limit(1)->select('id');
             $query->selectSub($latest, 'latest_response_id')
                 ->with(['latestFilteredResponse.answers.question', 'latestFilteredResponse.answers.options', 'latestFilteredResponse.context', 'latestFilteredResponse.version.survey']);
+            if ($answeredOnly) {
+                $query->with(['responses' => function (HasMany $responses) use ($filters): void {
+                    $responses->whereIn('feedback_responses.id', ReportFilters::query($filters)->select('id'))
+                        ->whereHas('answers')->with('answers.question', 'answers.options', 'context', 'version.survey')
+                        ->orderByDesc('received_at')->orderByDesc('id');
+                }]);
+            }
         }
 
         return $this->withReportedIdentity($query, $user);

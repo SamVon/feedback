@@ -4,9 +4,11 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\FeedbackCenter;
+use App\Filament\Pages\ManageStaffRoles;
 use App\Filament\Pages\Settings;
 use App\Filament\Resources\AuditResource;
 use App\Filament\Resources\CustomerServiceResource;
+use App\Filament\Resources\UserResource;
 use App\Http\Middleware\StaffLocale;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
@@ -53,6 +55,8 @@ class AdminPanelProvider extends PanelProvider
                         fn (NavigationItem $item): NavigationItem => $item->activeWhen(fn (): bool => ! original_request()->routeIs(
                             AuditResource::getRouteBaseName().'.*',
                             CustomerServiceResource::getRouteBaseName().'.*',
+                            UserResource::getRouteBaseName().'.*',
+                            ManageStaffRoles::getRouteName(),
                             Settings::getRouteName(),
                             ...(Dashboard::canAccess() ? Dashboard::getNavigationItemActiveRoutePattern() : []),
                         )),
@@ -61,16 +65,25 @@ class AdminPanelProvider extends PanelProvider
                 ])
                 ->groups([
                     NavigationGroup::make()->label(fn () => __('feedback.nav_administration'))->collapsible(false)->items([
+                        ...(UserResource::canViewAny() ? array_map(
+                            fn (NavigationItem $item): NavigationItem => $item->activeWhen(fn (): bool => original_request()->routeIs(
+                                UserResource::getRouteBaseName().'.*', ManageStaffRoles::getRouteName(),
+                            )),
+                            UserResource::getNavigationItems(),
+                        ) : []),
                         ...(Settings::canAccess() ? array_map(
-                            fn (NavigationItem $item): NavigationItem => $item->activeWhen(fn (): bool => original_request()->routeIs(Settings::getRouteName(), CustomerServiceResource::getRouteBaseName().'.*')),
+                            fn (NavigationItem $item): NavigationItem => $item->activeWhen(fn (): bool => original_request()->routeIs(
+                                Settings::getRouteName(), CustomerServiceResource::getRouteBaseName().'.*',
+                                AuditResource::getRouteBaseName().'.*',
+                            )),
                             Settings::getNavigationItems(),
                         ) : []),
                     ]),
                 ]))
-            ->brandName('Easy Gold · Feedback')
+            ->brandName('Easygold Feedback')
             ->brandLogo(fn () => view('filament.partials.brand'))
-            ->brandLogoHeight('8rem')
-            ->favicon(asset('images/easy-gold-mark.svg'))
+            ->brandLogoHeight('5rem')
+            ->favicon(asset('images/easygold-feedback-mark.svg'))
             ->renderHook('panels::head.end', fn () => view('filament.partials.theme'))
             ->renderHook('panels::sidebar.logo.after', fn () => view('filament.partials.sidebar-mark'))
             ->renderHook('panels::topbar.end', fn () => view('filament.partials.account-bar'))

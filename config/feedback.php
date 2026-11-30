@@ -26,5 +26,5 @@ return [
         'app-backend' => ['token_hash' => env('FEEDBACK_APP_TOKEN_SHA256'), 'scopes' => ['config.read', 'response.write', 'response.read', 'invitation.write']],
         'user-adapter' => ['token_hash' => env('FEEDBACK_COHORT_TOKEN_SHA256'), 'scopes' => ['cohort.write']],
     ],
-    'permissions' => ['analytics.read', 'feedback.read', 'customers.read', 'customer_identity.read', 'report.export', 'survey.read', 'survey.edit', 'rules.read', 'rules.edit', 'changes.read', 'changes.approve', 'changes.publish', 'audit.read'],
+    'permissions' => ['analytics.read', 'feedback.read', 'customers.read', 'customer_identity.read', 'report.export', 'survey.read', 'survey.edit', 'rules.read', 'rules.edit', 'changes.read', 'changes.approve', 'changes.publish', 'audit.read', 'users.manage'],
 ];

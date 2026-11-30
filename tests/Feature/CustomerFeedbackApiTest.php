@@ -286,6 +286,72 @@ class CustomerFeedbackApiTest extends FeedbackTest
         $this->withToken($this->token())->getJson($url)->assertOk()->assertJsonPath('survey_version_id', $this->survey->id);
     }
 
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function test_customer_eligibility_accepts_unknown_transaction_time_and_replays_without_changing_it(bool $includeField): void
+    {
+        $this->freezeTime();
+        config(['feedback.customer_jwt_secret' => 'test-customer-secret']);
+        $this->withToken($this->token());
+        $transaction = ['survey_version_id' => $this->survey->id, 'transaction_id' => 'unknown-time', 'transaction_type' => 'BUY_GOLD'];
+        if ($includeField) {
+            $transaction['transaction_occurred_at'] = null;
+        }
+        $receipt = $this->withHeader('Idempotency-Key', 'unknown-time-first')->postJson('/api/v1/feedback/eligibility', $transaction)
+            ->assertCreated()->assertJsonPath('eligible', true)->json();
+        $this->assertDatabaseHas('transaction_contexts', ['transaction_id' => 'unknown-time', 'transaction_occurred_at' => null,
+            'actor_user_id' => 'customer-1', 'verification_source' => 'client_reported', 'verified_at' => null]);
+        $this->travel(1)->minute();
+        $transaction['transaction_occurred_at'] = null;
+        $this->postJson('/api/v1/feedback/eligibility', $transaction)->assertOk()->assertExactJson($receipt);
+        $this->withHeader('Idempotency-Key', 'unknown-time-repeat')->postJson('/api/v1/feedback/eligibility', $transaction)
+            ->assertOk()->assertJsonPath('invitation_id', $receipt['invitation_id']);
+        $this->assertDatabaseCount('transaction_contexts', 1);
+        $this->assertDatabaseCount('feedback_invitations', 1);
+        $answer = $this->payload('unknown-time-answer');
+        $answer['source'] = 'auto_prompt';
+        $answer['invitation_id'] = $receipt['invitation_id'];
+        $this->withHeader('Idempotency-Key', 'unknown-time-answer')->postJson('/api/v1/feedback/responses', $answer)->assertCreated();
+    }
+
+    public function test_customer_eligibility_rejects_invalid_or_future_non_null_transaction_times(): void
+    {
+        $this->freezeTime();
+        config(['feedback.customer_jwt_secret' => 'test-customer-secret']);
+        $this->withToken($this->token());
+        foreach (['not-a-date', ['invalid'], now()->addMinute()->utc()->format('Y-m-d\TH:i:s\Z')] as $index => $value) {
+            $this->withHeader('Idempotency-Key', 'invalid-time-'.$index)->postJson('/api/v1/feedback/eligibility', [
+                'survey_version_id' => $this->survey->id, 'transaction_id' => 'invalid-time-'.$index,
+                'transaction_type' => 'BUY_GOLD', 'transaction_occurred_at' => $value,
+            ])->assertUnprocessable()->assertJsonValidationErrors('transaction_occurred_at');
+        }
+        $this->assertDatabaseCount('transaction_contexts', 0);
+    }
+
+    public function test_customer_eligibility_keeps_transaction_time_immutable_between_null_and_known_values(): void
+    {
+        $this->freezeTime();
+        config(['feedback.customer_jwt_secret' => 'test-customer-secret']);
+        $this->withToken($this->token());
+        foreach ([null, now()->subMinute()->utc()->format('Y-m-d\TH:i:s\Z')] as $index => $value) {
+            $transaction = ['survey_version_id' => $this->survey->id, 'transaction_id' => 'immutable-time-'.$index,
+                'transaction_type' => 'BUY_GOLD', 'transaction_occurred_at' => $value];
+            $this->withHeader('Idempotency-Key', 'immutable-time-'.$index)->postJson('/api/v1/feedback/eligibility', $transaction)->assertCreated();
+            $transaction['transaction_occurred_at'] = $value === null ? now()->subMinute()->utc()->format('Y-m-d\TH:i:s\Z') : null;
+            $this->withHeader('Idempotency-Key', 'immutable-time-conflict-'.$index)->postJson('/api/v1/feedback/eligibility', $transaction)->assertConflict();
+        }
+        $this->assertDatabaseCount('transaction_contexts', 2);
+    }
+
+    public function test_internal_verified_eligibility_still_requires_transaction_time(): void
+    {
+        $transaction = $this->eligibilityData();
+        $transaction['transaction_context']['transaction_occurred_at'] = null;
+        $this->withHeaders(['Authorization' => 'Bearer test-service-token', 'X-Service-ID' => 'app-backend', 'Idempotency-Key' => 'verified-null-time'])
+            ->postJson('/internal/v1/feedback/eligibility', $transaction)->assertUnprocessable();
+        $this->assertDatabaseCount('transaction_contexts', 0);
+    }
+
     public function test_customer_direct_popup_flow_records_client_report_and_jwt_actor(): void
     {
         config(['feedback.customer_jwt_secret' => 'test-customer-secret']);

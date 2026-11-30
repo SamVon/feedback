@@ -87,6 +87,12 @@ class RuleResource extends ReadOnlyResource
         return $start && now()->lt(CarbonImmutable::parse($start)) ? 'scheduled' : 'ended';
     }
 
+    public static function cooldownLabel(array $rules): string
+    {
+        return collect(PopupPolicy::normalizeRules($rules)['transaction_rules'])->pluck('cooldown_days')->unique()
+            ->map(fn (int $days): string => __('feedback.rules_days', ['count' => $days]))->implode(', ') ?: '—';
+    }
+
     public static function table(Table $table): Table
     {
         $table->filtersFormColumns(1)
@@ -124,6 +130,8 @@ class RuleResource extends ReadOnlyResource
                     ->state(fn (RuleVersion $record): string => static::scheduleLabel($record->rules))->wrap(),
                 TextColumn::make('duration')->label(__('feedback.rules_duration'))
                     ->state(fn (RuleVersion $record): string => static::durationLabel($record->rules)),
+                TextColumn::make('cooldown')->label(__('feedback.popup_cooldown_days'))
+                    ->state(fn (RuleVersion $record): string => static::cooldownLabel($record->rules)),
                 TextColumn::make('popup')->label(__('feedback.status'))
                     ->state(fn (RuleVersion $record): string => ($record->rules['channels']['auto_prompt'] ?? false) ? 'on' : 'off')
                     ->formatStateUsing(fn (string $state): string => __('feedback.rules_states.'.$state))

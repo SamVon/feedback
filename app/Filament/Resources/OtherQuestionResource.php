@@ -45,7 +45,7 @@ class OtherQuestionResource extends ReadOnlyResource
 
     private static function saved(SurveyVersion $version): void
     {
-        Notification::make()->success()->title(__('feedback.question_draft_saved', ['version' => $version->version]))->body(__('feedback.question_publish_hint'))->actions([Action::make('survey')->label(__('feedback.surveys'))->url(SurveyResource::getUrl())])->send();
+        Notification::make()->success()->title(__('feedback.question_draft_saved', ['version' => $version->version]))->body(__('feedback.question_publish_hint'))->send();
     }
 
     public static function table(Table $table): Table
@@ -89,6 +89,18 @@ class OtherQuestionResource extends ReadOnlyResource
             ->extraAttributes(['class' => 'eg-other-questions-table'])->headerActions([
                 Action::make('createQuestion')->label(__('feedback.create_question'))->icon('heroicon-o-plus')->visible($editable)->url(static::getUrl('create')),
             ])->recordActions([
+                Action::make('publish')->label(__('feedback.publish'))->icon('heroicon-o-cloud-arrow-up')
+                    ->authorize(fn (): bool => auth()->user()->can('changes.publish'))
+                    ->visible(fn (Question $record): bool => in_array($record->version->status, ['draft', 'submitted', 'approved'], true))
+                    ->fillForm(fn (Question $record): array => ['revision' => $record->version->revision])
+                    ->schema([Hidden::make('revision')->required()->rules(['integer', 'min:1'])])->requiresConfirmation()
+                    ->modalHeading(__('feedback.question_publish_title'))
+                    ->modalDescription(__('feedback.question_publish_version_hint'))
+                    ->modalSubmitActionLabel(__('feedback.publish'))->modalCancelActionLabel(__('feedback.other_question_cancel'))
+                    ->action(function (Question $record, array $data): void {
+                        app(Changes::class)->transition(auth()->user(), 'survey', $record->survey_version_id, (int) $data['revision'], 'publish');
+                        Notification::make()->success()->title(__('feedback.question_version_published'))->send();
+                    }),
                 Action::make('editQuestion')->label(__('feedback.edit_question'))->icon('heroicon-o-pencil-square')->visible($editable)->url(fn ($record) => static::getUrl('edit', ['record' => $record])),
                 Action::make('toggleEnabled')->label(fn ($record) => $record->enabled ? __('feedback.close_question') : __('feedback.open_question'))->icon('heroicon-o-power')->color(fn ($record) => $record->enabled ? 'danger' : 'success')->visible(fn ($record) => auth()->user()->can('survey.edit') && ($record->enabled || auth()->user()->can('changes.publish')))->fillForm(fn ($record) => ['revision' => $record->version->revision])->schema($revision)->requiresConfirmation()
                     ->modalSubmitActionLabel(fn ($record) => $record->enabled ? __('feedback.close_question') : __('feedback.open_question'))

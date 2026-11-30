@@ -45,6 +45,10 @@ final class RuleFields
                 ])->columnSpanFull(),
                 Toggle::make('channels.auto_prompt')->label(__('feedback.rules_states.on'))
                     ->helperText(__('feedback.rules_form_switch_hint'))->onColor('info')->default(true)->live(),
+                TextInput::make('popup_cooldown_days')->label(__('feedback.popup_cooldown_days'))
+                    ->integer()->required()->minValue(0)->maxValue(PopupPolicy::MAX_COOLDOWN_DAYS)
+                    ->default(PopupPolicy::COOLDOWN_DAYS)->suffix(__('feedback.rules_day_unit'))
+                    ->helperText(fn (): string => __('feedback.popup_cooldown_hint').(PopupPolicy::unlimitedForTesting() ? ' '.__('feedback.popup_cooldown_testing_hint') : '')),
                 CheckboxList::make('enabled_transaction_types')->label(__('feedback.rules_form_transactions'))
                     ->options(__('feedback.rules_transaction_names'))
                     ->default(PopupPolicy::CUSTOMER_TRANSACTION_TYPES)

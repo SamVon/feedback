@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Pages;
 use App\Application\Access;
 use App\Application\Audit;
 use App\Application\Idempotency;
+use App\Filament\Pages\FeedbackCenter;
 use App\Filament\Resources\RuleResource;
 use App\Filament\Support\RuleEditorAction;
 use App\Models\DailyFeedbackLimit;
@@ -31,7 +32,7 @@ class ListRules extends ListRecords
     #[Unexposed]
     public function getBreadcrumbs(): array
     {
-        return [];
+        return [FeedbackCenter::getUrl() => __('feedback.feedback_center'), __('feedback.manage_rules')];
     }
 
     #[Unexposed]

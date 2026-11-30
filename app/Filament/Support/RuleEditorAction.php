@@ -70,7 +70,10 @@ final class RuleEditorAction
                     ->where('enabled', true)->pluck('transaction_type')
                     ->intersect(PopupPolicy::CUSTOMER_TRANSACTION_TYPES)->values()->all();
 
-                return $rules + ['revision' => $record->revision, 'version_status' => $record->status];
+                return $rules + [
+                    'revision' => $record->revision, 'version_status' => $record->status,
+                    'popup_cooldown_days' => $rules['transaction_rules'][0]['cooldown_days'] ?? PopupPolicy::COOLDOWN_DAYS,
+                ];
             });
         }
 
@@ -80,7 +83,8 @@ final class RuleEditorAction
     private static function rulePayload(array $data, array $storedRules, bool $dateOnly): array
     {
         $enabledTypes = $data['enabled_transaction_types'] ?? [];
-        unset($data['enabled_transaction_types'], $data['revision'], $data['version_status']);
+        $cooldownDays = (int) $data['popup_cooldown_days'];
+        unset($data['enabled_transaction_types'], $data['revision'], $data['version_status'], $data['popup_cooldown_days']);
 
         $legacyTypes = collect(PopupPolicy::normalizeRules($storedRules)['transaction_rules'])
             ->whereNotIn('transaction_type', PopupPolicy::CUSTOMER_TRANSACTION_TYPES)->values()->all();
@@ -89,7 +93,9 @@ final class RuleEditorAction
             'enabled' => in_array($type, $enabledTypes, true),
         ], PopupPolicy::CUSTOMER_TRANSACTION_TYPES);
 
-        $data['transaction_rules'] = [...$mobileTypes, ...$legacyTypes];
+        $data['transaction_rules'] = array_map(fn (array $row): array => array_replace($row, [
+            'cooldown_days' => $cooldownDays,
+        ]), [...$mobileTypes, ...$legacyTypes]);
         $data['customer_service'] = ChannelPolicy::customerService($storedRules);
         $data['channels']['always_on'] = (bool) ($storedRules['channels']['always_on'] ?? true);
 

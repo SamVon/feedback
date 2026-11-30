@@ -394,7 +394,7 @@ class FeedbackUxTest extends TestCase
         $this->send($this->payload($version, 'late', 4), 'late')->assertCreated();
         (new BuildFeedbackExport($xlsx->id))->handle();
         (new BuildFeedbackExport($pdf->id))->handle();
-        Queue::assertPushed(BuildFeedbackExport::class, 2);
+        Queue::assertPushed(BuildFeedbackExport::class, 1);
         $book = IOFactory::load(Storage::disk('local')->path($xlsx->fresh()->file_ref));
         $sheet = $book->getSheetByName('Responses');
         $this->assertSame(3, $sheet->getHighestRow());
@@ -578,6 +578,49 @@ class FeedbackUxTest extends TestCase
         $this->assertTrue($enabled->questions->firstWhere('code', 'comment')->enabled);
         $this->getJson('/internal/v1/feedback/config?survey_code=ux&source=always_on')->assertJsonCount(2, 'app_config.questions');
         $this->assertDatabaseHas('feedback_answers', ['question_id' => $comment->id, 'text_value' => 'Keep this answer']);
+    }
+
+    public function test_other_question_draft_can_be_published_from_its_row_and_reaches_app_config(): void
+    {
+        [$staff, $published] = $this->setupSurvey();
+        $data = SurveyFields::data($published);
+        $data['questions'][1]['label']['en'] = 'New question from Other Questions';
+        $draft = app(Changes::class)->surveyDraft($staff, $data);
+        $comment = $draft->questions->firstWhere('type', 'text');
+        $this->actingAs($staff);
+        $this->getJson('/internal/v1/feedback/config?survey_code=ux&source=always_on')
+            ->assertJsonPath('survey.id', $published->id);
+        Livewire::test(ListOtherQuestions::class)->assertTableActionVisible('publish', $comment)
+            ->callTableAction('publish', $comment, data: ['revision' => $draft->revision])->assertHasNoActionErrors()
+            ->assertTableActionHidden('publish', $comment);
+        $this->assertSame('published', $draft->fresh()->status);
+        $this->assertNotNull($draft->fresh()->published_at);
+        $this->getJson('/internal/v1/feedback/config?survey_code=ux&source=always_on')
+            ->assertJsonPath('survey.id', $draft->id)
+            ->assertJsonPath('app_config.questions.1.label.en', 'New question from Other Questions');
+        $this->assertDatabaseHas('audit_events', ['operation' => 'survey.publish', 'entity_id' => $draft->id]);
+    }
+
+    public function test_other_question_publish_requires_permission_and_current_revision(): void
+    {
+        [$staff, $published] = $this->setupSurvey();
+        $draft = app(Changes::class)->surveyDraft($staff, SurveyFields::data($published));
+        $comment = $draft->questions->firstWhere('type', 'text');
+        $viewer = User::factory()->create(['active' => true, 'permissions' => ['survey.read', 'survey.edit']]);
+        $this->actingAs($viewer);
+        Livewire::test(ListOtherQuestions::class)->assertTableActionHidden('publish', $comment);
+        try {
+            app(Changes::class)->transition($viewer, 'survey', $draft->id, $draft->revision, 'publish');
+            $this->fail('Staff without publish permission published questions');
+        } catch (AuthorizationException $exception) {
+            $this->assertSame('This action is unauthorized.', $exception->getMessage());
+        }
+        $this->assertSame('draft', $draft->fresh()->status);
+        $this->actingAs($staff);
+        $page = Livewire::test(ListOtherQuestions::class)->mountTableAction('publish', $comment);
+        $draft->increment('revision');
+        $page->callMountedTableAction()->assertStatus(409);
+        $this->assertSame('draft', $draft->fresh()->status);
     }
 
     public function test_other_question_create_reorder_remove_and_stale_revision_are_safe(): void

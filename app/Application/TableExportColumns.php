@@ -6,6 +6,7 @@ use App\Models\CohortMember;
 use App\Models\FeedbackResponse;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 
 final class TableExportColumns
 {
@@ -22,6 +23,8 @@ final class TableExportColumns
             'contact_phone' => 'customer_phone', 'response_status' => 'response_status', 'response_count' => 'responses',
             'invitation_status' => 'invitation_status', 'latest_at' => 'customer_latest_response',
             'latestFilteredResponse.version.survey.name' => 'survey', 'latest_rating' => 'rating', 'latest_feedback' => 'customer_latest_feedback',
+            'transaction_type' => 'transaction_type', 'answers' => 'answers',
+            'question' => 'question', 'rating' => 'rating', 'selected_answers' => 'customer_selected_answers', 'feedback_text' => 'customer_additional_feedback',
         ],
     ];
 
@@ -31,7 +34,7 @@ final class TableExportColumns
         $explicit = $columns !== null;
         $columns ??= array_values(array_diff(array_keys(self::LABELS[$scope]), $scope === 'feedback'
             ? ['actor_user_id', 'version.survey.name', 'version.version', 'source', 'context.transaction_type']
-            : ['actor_user_id', 'invitation_status']));
+            : ['actor_user_id', 'invitation_status', 'transaction_type', 'answers', 'question', 'rating', 'selected_answers', 'feedback_text']));
         abort_unless(count($columns) > 0 && count($columns) <= 20, 422, 'Select export columns.');
         $resolved = [];
         foreach ($columns as $column) {
@@ -56,7 +59,7 @@ final class TableExportColumns
         if (in_array($column, $scope === 'feedback' ? ['customer_reference', 'customer_name', 'customer_phone'] : ['phone', 'display_name', 'contact_phone'], true)) {
             return 'customer_identity.read';
         }
-        if ($scope === 'customers' && in_array($column, ['latestFilteredResponse.version.survey.name', 'latest_rating', 'latest_feedback'], true)) {
+        if ($scope === 'customers' && in_array($column, ['latestFilteredResponse.version.survey.name', 'latest_rating', 'latest_feedback', 'transaction_type', 'answers', 'question', 'rating', 'selected_answers', 'feedback_text'], true)) {
             return 'feedback.read';
         }
 
@@ -105,6 +108,32 @@ final class TableExportColumns
             'latest_rating' => ($rating = $member->latestFilteredResponse?->answers->firstWhere('rating_value', '!=', null)?->rating_value) !== null ? $rating.' / 5' : '—',
             'latest_feedback' => $member->latestFilteredResponse?->answers->flatMap(fn ($answer) => collect([$answer->text_value])->filter(fn ($value): bool => filled($value))
                 ->merge($answer->options->map(fn ($option): string => $option->label[$locale] ?? $option->label['en'])))->join("\n") ?: '—',
+            'transaction_type' => self::customerResponses($member)->pluck('context.transaction_type')->filter()->unique()
+                ->map(fn (string $type): string => __('feedback.rules_transaction_names', [], $locale)[$type] ?? $type)->join("\n") ?: '—',
+            'question', 'rating', 'selected_answers', 'feedback_text' => self::customerResponses($member)
+                ->map(fn (FeedbackResponse $response): string => self::feedbackRow($response, [$column], $number, $locale)[0])->join("\n\n") ?: '—',
+            'answers' => self::customerResponses($member)->map(function (FeedbackResponse $response) use ($locale): string {
+                $lines = [$response->received_at->setTimezone('Asia/Vientiane')->format('d/m/Y H:i').' · '.$response->version->survey->name];
+                foreach ($response->answers as $answer) {
+                    $lines[] = $answer->question->label[$locale] ?? $answer->question->label['en'];
+                    if ($answer->rating_value !== null) {
+                        $lines[] = $answer->rating_value.' / 5';
+                    }
+                    foreach ($answer->options as $option) {
+                        $lines[] = $option->label[$locale] ?? $option->label['en'];
+                    }
+                    if (filled($answer->text_value)) {
+                        $lines[] = $answer->text_value;
+                    }
+                }
+
+                return implode("\n", $lines);
+            })->join("\n\n") ?: '—',
         }, $columns);
+    }
+
+    private static function customerResponses(CohortMember $member): Collection
+    {
+        return $member->relationLoaded('responses') ? $member->responses : collect([$member->latestFilteredResponse])->filter();
     }
 }

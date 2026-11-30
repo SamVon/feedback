@@ -91,7 +91,7 @@ class TableColumnExportsTest extends FeedbackTest
 
             return $column;
         }, $page->get('tableColumns'));
-        $page->call('applyTableColumnManager', $state)->sortTable('received_at', 'asc')->call('exportHistory', 'pdf')->assertNotified();
+        $page->call('applyTableColumnManager', $state)->sortTable('received_at', 'asc')->call('exportHistory', 'pdf')->assertFileDownloaded('easy-gold-feedback.pdf');
         $job = ExportJob::firstOrFail();
         $this->assertSame('actor_user_id', $job->table_layout['columns'][3]);
         $this->assertSame('asc', $job->table_layout['sort_direction']);
@@ -124,14 +124,15 @@ class TableColumnExportsTest extends FeedbackTest
         $book = $this->workbook(ob_get_clean());
         try {
             $sheet = $book->getActiveSheet();
-            $this->assertSame($headers, $sheet->rangeToArray('A1:J1')[0]);
+            $this->assertSame($headers, $sheet->rangeToArray('A1:'.$sheet->getHighestColumn().'1')[0]);
             $this->assertSame(3, $sheet->getHighestRow());
             $this->assertSame('02000123456', $sheet->getCell('B2')->getValue());
-            $this->assertSame('=Private formula name', $sheet->getCell('C2')->getValue());
-            $this->assertSame('s', $sheet->getCell('C2')->getDataType());
+            $this->assertSame('Newest private name', $sheet->getCell('C2')->getValue());
+            $this->assertSame('=Private formula name', $sheet->getCell('C3')->getValue());
+            $this->assertSame('s', $sheet->getCell('C3')->getDataType());
             $this->assertSame('02000123456', $sheet->getCell('D2')->getValue());
-            $this->assertSame('5 / 5', $sheet->getCell('I2')->getValue());
-            $this->assertStringContainsString('private-comment', $sheet->getCell('J2')->getValue());
+            $this->assertSame('5 / 5', $sheet->getCell('J2')->getValue());
+            $this->assertStringContainsString('private-comment', $sheet->getCell('L3')->getValue());
         } finally {
             $book->disconnectWorksheets();
         }

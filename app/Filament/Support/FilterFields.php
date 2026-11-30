@@ -25,13 +25,13 @@ final class FilterFields
     {
         return [
             Select::make('survey_id')->label(__('feedback.survey'))->options(fn () => Survey::pluck('name', 'id'))
-                ->placeholder(__('feedback.customer_all'))->live()->afterStateUpdated(function ($set): void {
+                ->placeholder(__('feedback.filter_all'))->live()->afterStateUpdated(function ($set): void {
                     $set('survey_version_id', null);
                     $set('question_id', null);
                 }),
-            Select::make('rating')->label(__('feedback.rating'))->placeholder(__('feedback.customer_all'))
+            Select::make('rating')->label(__('feedback.rating'))->placeholder(__('feedback.filter_all'))
                 ->options([5 => '5 ★', 4 => '4 ★', 3 => '3 ★', 2 => '2 ★', 1 => '1 ★']),
-            Select::make('transaction_type')->label(__('feedback.transaction_type'))->placeholder(__('feedback.customer_all'))
+            Select::make('transaction_type')->label(__('feedback.transaction_type'))->placeholder(__('feedback.filter_all'))
                 ->options(__('feedback.rules_transaction_names')),
             self::dateTime('from', __('feedback.from')),
             self::dateTime('until', __('feedback.until')),

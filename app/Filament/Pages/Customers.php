@@ -61,13 +61,13 @@ class Customers extends Page implements HasTable
     private function customerQuery(): Builder
     {
         try {
-            return app(CustomerService::class)->listing(auth()->user(), $this->currentFilters(), $this->customerSource, answeredOnly: true);
+            return app(CustomerService::class)->transactions(auth()->user(), $this->currentFilters(), $this->customerSource);
         } catch (ValidationException $exception) {
             foreach ($exception->errors() as $field => $messages) {
                 $this->addError('filters.'.$field, $messages[0]);
             }
 
-            return app(CustomerService::class)->listing(auth()->user(), [], answeredOnly: true)->whereRaw('1=0');
+            return app(CustomerService::class)->transactions(auth()->user(), [])->whereRaw('1=0');
         }
     }
 
@@ -136,23 +136,28 @@ class Customers extends Page implements HasTable
                 ->visible(fn (): bool => auth()->user()->can('customer_identity.read')),
             TextColumn::make('contact_phone')->label(__('feedback.customer_phone'))->state(fn (CohortMember $record): ?string => $record->phone)->placeholder('—')
                 ->visible(fn (): bool => auth()->user()->can('customer_identity.read')),
-            TextColumn::make('response_status')->label(__('feedback.response_status'))
-                ->state(fn (): string => __('feedback.answered'))->badge(),
             TextColumn::make('response_count')->label(__('feedback.responses'))->numeric(),
+            TextColumn::make('transaction_type')->label(__('feedback.transaction_type'))
+                ->state(fn (CohortMember $record): ?string => ($type = $record->latestFilteredResponse?->context?->transaction_type)
+                    ? __('feedback.rules_transaction_names')[$type] ?? $type : null)
+                ->wrap()->placeholder('—')->visible(fn (): bool => auth()->user()->can('feedback.read')),
             TextColumn::make('invitation_status')->label(__('feedback.invitation_status'))
                 ->state(fn (CohortMember $record): string => __('feedback.'.(! $record->identity_complete ? 'unknown'
                     : ($record->shown_count ? 'shown' : ($record->invitation_count ? 'eligible' : 'not_invited')))))->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('latest_at')->label(__('feedback.customer_latest_response'))->dateTime('d/m/Y H:i', timezone: 'Asia/Vientiane')->placeholder('—'),
             TextColumn::make('latestFilteredResponse.version.survey.name')->label(__('feedback.survey'))->wrap()->placeholder('—')->visible(fn (): bool => auth()->user()->can('feedback.read')),
-            ViewColumn::make('latest_rating')->label(__('feedback.rating'))->view('filament.partials.customer-rating')->visible(fn (): bool => auth()->user()->can('feedback.read')),
-            ViewColumn::make('latest_feedback')->label(__('feedback.customer_latest_feedback'))->view('filament.partials.customer-latest-feedback')->visible(fn (): bool => auth()->user()->can('feedback.read')),
-        ])->defaultSort('cohort_members.actor_user_id')->paginated([10, 25, 50])
+            ViewColumn::make('question')->label(__('feedback.question'))->view('filament.partials.customer-answer-values', ['answerField' => 'question'])->visible(fn (): bool => auth()->user()->can('feedback.read')),
+            ViewColumn::make('rating')->label(__('feedback.rating'))->view('filament.partials.customer-answer-values', ['answerField' => 'rating'])->visible(fn (): bool => auth()->user()->can('feedback.read')),
+            ViewColumn::make('selected_answers')->label(__('feedback.customer_selected_answers'))->view('filament.partials.customer-answer-values', ['answerField' => 'selected_answers'])->visible(fn (): bool => auth()->user()->can('feedback.read')),
+            ViewColumn::make('feedback_text')->label(__('feedback.customer_additional_feedback'))->view('filament.partials.customer-answer-values', ['answerField' => 'feedback_text'])->visible(fn (): bool => auth()->user()->can('feedback.read')),
+        ])->defaultSort(fn (Builder $query): Builder => $query->orderByDesc('cohort_members.latest_at')->orderByDesc('cohort_members.id'))->paginated([10, 25, 50])
             ->searchable()
             ->searchUsing(fn (Builder $query, string $search): Builder => ReportFilters::searchPhone($query, $search, 'phone', 'cohort_members.id'))
             ->searchPlaceholder(__('feedback.customer_search_phone'))
             ->recordActions([Action::make('history')->label(__('feedback.details'))
                 ->authorize(fn (): bool => auth()->user()?->can('feedback.read') ?? false)
-                ->url(fn (CohortMember $record): string => CustomerDetail::getUrl(['record' => $record->id, 'filters' => ReportFilters::validate($this->currentFilters()), 'customer_source' => $this->customerSource])),
+                ->url(fn (CohortMember $record): string => CustomerDetail::getUrl(['record' => $record->id, 'response_id' => $record->latest_response_id,
+                    'filters' => ReportFilters::validate($this->currentFilters()), 'customer_source' => $this->customerSource])),
             ])->emptyStateHeading(__('feedback.empty'));
     }
 }

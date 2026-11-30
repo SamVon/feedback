@@ -23,8 +23,8 @@ final class Exports
             abort_unless(in_array($tableLayout['sort_direction'], ['asc', 'desc'], true), 422);
         }
 
-        return DB::transaction(function () use ($user, $filters, $format, $membership, $tableLayout) {
-            $job = ExportJob::create(['user_id' => $user->id, 'filters' => $filters, 'format' => $format, 'locale' => app()->getLocale(), 'snapshot_at' => now(), 'expires_at' => now()->addDay(), 'status' => 'queued', 'table_layout' => $tableLayout]);
+        $job = DB::transaction(function () use ($user, $filters, $format, $membership, $tableLayout) {
+            $job = ExportJob::create(['user_id' => $user->id, 'filters' => $filters, 'format' => $format, 'locale' => app()->getLocale(), 'snapshot_at' => now(), 'expires_at' => now()->addDay(), 'status' => $format === 'pdf' ? 'processing' : 'queued', 'table_layout' => $tableLayout]);
             // Freeze membership in one statement, so delayed/retried workers never add newer responses.
             DB::table('export_job_responses')->insertUsing(
                 ['export_job_id', 'feedback_response_id'],
@@ -36,10 +36,26 @@ final class Exports
                 $job->update(['summary' => app(Analytics::class)->summary($user, $filters, $members)]);
             }
             Audit::record((string) $user->id, 'export.request', 'export', $job->id, ['filters' => $filters]);
-            BuildFeedbackExport::dispatch($job->id)->afterCommit();
+            if ($format !== 'pdf') {
+                BuildFeedbackExport::dispatch($job->id)->afterCommit();
+            }
 
             return $job;
         });
+
+        if ($format === 'pdf') {
+            $export = new BuildFeedbackExport($job->id);
+            try {
+                $export->handle();
+            } catch (\Throwable $exception) {
+                $export->failed($exception);
+                throw $exception;
+            }
+
+            return $job->refresh();
+        }
+
+        return $job;
     }
 
     public function download(User $user, ExportJob $job)

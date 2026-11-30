@@ -19,10 +19,11 @@ final class Invitations
             'actor_user_id' => 'required|string|max:100', 'survey_version_id' => 'required|uuid',
             'transaction_context' => 'required|array:transaction_id,transaction_type,transaction_occurred_at,verified_at,success_verified',
             'transaction_context.transaction_id' => 'required|string|max:100', 'transaction_context.transaction_type' => 'required|string|max:50',
-            'transaction_context.transaction_occurred_at' => 'required|date_format:Y-m-d\TH:i:s\Z|before_or_equal:now',
+            'transaction_context.transaction_occurred_at' => ($clientReported ? 'nullable' : 'required').'|date_format:Y-m-d\TH:i:s\Z|before_or_equal:now',
             'transaction_context.verified_at' => $clientReported ? 'prohibited' : 'required|date_format:Y-m-d\TH:i:s\Z|before_or_equal:now|after_or_equal:transaction_context.transaction_occurred_at',
             'transaction_context.success_verified' => $clientReported ? 'prohibited' : 'required|accepted',
         ])->validate();
+        $data['transaction_context']['transaction_occurred_at'] ??= null;
 
         return DB::transaction(function () use ($caller, $key, $data, $clientReported): array {
             Idempotency::lockActor($data['actor_user_id']);
@@ -37,7 +38,10 @@ final class Invitations
                 $contextData['verification_source'] = $clientReported ? 'client_reported' : 'service_verified';
                 $context = TransactionContext::where('caller', $caller)->where('transaction_id', $contextData['transaction_id'])->first();
                 if ($context) {
-                    abort_unless($context->actor_user_id === $data['actor_user_id'] && $context->transaction_type === $contextData['transaction_type'] && $context->transaction_occurred_at->equalTo($contextData['transaction_occurred_at']), 409, 'Transaction context conflict.');
+                    $sameOccurredAt = $contextData['transaction_occurred_at'] === null
+                        ? $context->transaction_occurred_at === null
+                        : $context->transaction_occurred_at?->equalTo($contextData['transaction_occurred_at']) === true;
+                    abort_unless($context->actor_user_id === $data['actor_user_id'] && $context->transaction_type === $contextData['transaction_type'] && $sameOccurredAt, 409, 'Transaction context conflict.');
                 }
                 $state = app(PopupPolicy::class)->state($data['actor_user_id'], $contextData['transaction_type'], $rule->rules);
                 if (! $state['eligible']) {

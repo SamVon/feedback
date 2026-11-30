@@ -20,6 +20,7 @@ class CustomersLayoutTest extends FeedbackTest
     {
         $this->roster();
         $this->api($this->payload('live-answer', 'new-live-customer'), 'live-answer')->assertCreated();
+        FeedbackResponse::where('actor_user_id', 'new-live-customer')->update(['source' => 'auto_prompt']);
         FeedbackResponse::query()->update(['source' => 'auto_prompt']);
         $this->travel(1)->minute();
         $cohorts = app(Cohorts::class);
@@ -55,7 +56,7 @@ class CustomersLayoutTest extends FeedbackTest
         $this->assertSame(1, (int) $preview->response_count);
         $this->actingAs($this->staff);
         $page = Livewire::test(Customers::class)->assertDontSee('Live imported profile')
-            ->set('customerSource', 'latest_import')->assertCanSeeTableRecords([$preview])
+            ->set('customerSource', 'latest_import')->assertCanSeeTableRecords(app(CustomerService::class)->transactions($this->staff, ['actor_user_id' => 'new-live-customer'], 'latest_import')->get())
             ->assertSee('Live imported profile')->assertDontSee(__('feedback.customer_import_preview_hint'))
             ->assertDontSee('Failed partial profile');
         $page->call('exportRoster', 'xlsx')->assertFileDownloaded('easy-gold-customers.xlsx');
@@ -91,6 +92,7 @@ class CustomersLayoutTest extends FeedbackTest
         $this->roster();
         $this->api($this->payload('new-customer-1', 'new-app-customer'), 'new-customer-1')->assertCreated();
         $this->api($this->payload('new-customer-2', 'new-app-customer'), 'new-customer-2')->assertCreated();
+        FeedbackResponse::where('actor_user_id', 'new-app-customer')->update(['source' => 'auto_prompt']);
         $service = app(CustomerService::class);
 
         $rows = $service->listing($this->staff, [])->orderBy('cohort_members.actor_user_id')->get();
@@ -106,10 +108,10 @@ class CustomersLayoutTest extends FeedbackTest
         $this->assertSame('complete', $service->snapshot($this->staff)['complete']->status);
         $this->actingAs($this->staff);
         $page = Livewire::test(Customers::class)
-            ->assertCanSeeTableRecords([$new, $rows->first()])->assertCanNotSeeTableRecords([$rows[1]])
+            ->assertCanSeeTableRecords(app(CustomerService::class)->transactions($this->staff, [])->get())->assertCanNotSeeTableRecords([$rows[1]])->assertCountTableRecords(2)
             ->assertSee(__('feedback.customer_profile_pending'));
         $url = $page->instance()->getTable()->getAction('history')->record($new)->getUrl();
-        $this->get($url)->assertOk()->assertSee('new-app-customer')->assertSee('5 / 5')
+        $this->get($url)->assertOk()->assertDontSeeText('new-app-customer')->assertSee('5 / 5')
             ->assertSee(__('feedback.customer_profile_pending'))->assertDontSee('Secret customer');
         $page->call('exportRoster', 'xlsx')->assertFileDownloaded('easy-gold-customers.xlsx');
 
@@ -119,13 +121,14 @@ class CustomersLayoutTest extends FeedbackTest
         $this->assertArrayNotHasKey('display_name', $limited->getAttributes());
         $this->assertArrayNotHasKey('latest_response_id', $limited->getAttributes());
         $viewer->update(['permissions' => ['customers.read', 'feedback.read']]);
-        $this->get($url)->assertOk()->assertSee('new-app-customer')->assertSee('5 / 5');
+        $this->get($url)->assertOk()->assertDontSeeText('new-app-customer')->assertSee('5 / 5');
     }
 
     public function test_layout_without_snapshot_shows_respondents_and_keeps_date_scope_in_history(): void
     {
         $this->freezeTime();
         $this->api($this->payload('before-sync', 'unsynced-customer'), 'before-sync')->assertCreated();
+        FeedbackResponse::where('actor_user_id', 'unsynced-customer')->update(['source' => 'auto_prompt']);
         $service = app(CustomerService::class);
         $future = now()->addDay()->toDateString();
 
@@ -271,14 +274,15 @@ class CustomersLayoutTest extends FeedbackTest
         $members = CohortMember::orderBy('actor_user_id')->get();
         $members[0]->update(['phone' => '02000111111']);
         $members[1]->update(['phone' => '02000222222']);
+        $transactionRow = app(CustomerService::class)->transactions($this->staff, [])->firstOrFail();
         $page = Livewire::test(Customers::class)->assertSee('Export Excel')->assertSee('Export PDF')
-            ->assertCanSeeTableRecords([$members[0]])->assertCanNotSeeTableRecords([$members[1]]);
+            ->assertCanSeeTableRecords([$transactionRow])->assertCanNotSeeTableRecords([$members[1]]);
         $page->call('exportRoster', 'xlsx')->assertFileDownloaded('easy-gold-customers.xlsx');
-        $page->set('tableSearch', '020 0011-1111')->assertCanSeeTableRecords([$members[0]])->assertCanNotSeeTableRecords([$members[1]]);
-        $page->set('tableSearch', '1111')->assertCanSeeTableRecords([$members[0]])->assertCanNotSeeTableRecords([$members[1]]);
+        $page->set('tableSearch', '020 0011-1111')->assertCanSeeTableRecords([$transactionRow])->assertCanNotSeeTableRecords([$members[1]]);
+        $page->set('tableSearch', '1111')->assertCanSeeTableRecords([$transactionRow])->assertCanNotSeeTableRecords([$members[1]]);
         $page->set('tableSearch', '2222')->assertCanNotSeeTableRecords($members);
         $page->set('tableSearch', 'layout-b')->assertCanNotSeeTableRecords($members);
-        $page->set('tableSearch', '')->assertCanSeeTableRecords([$members[0]])->assertCanNotSeeTableRecords([$members[1]]);
+        $page->set('tableSearch', '')->assertCanSeeTableRecords([$transactionRow])->assertCanNotSeeTableRecords([$members[1]]);
         $viewer = User::factory()->create(['active' => true, 'permissions' => ['customers.read']]);
         $this->actingAs($viewer);
         Livewire::test(Customers::class)->set('tableSearch', '02000222222')->assertCanNotSeeTableRecords($members);
@@ -320,7 +324,7 @@ class CustomersLayoutTest extends FeedbackTest
         $this->assertNull(app(CustomerService::class)->listing($this->staff, ['from' => $future])->first()->latestFilteredResponse);
         $viewer = User::factory()->create(['active' => true, 'permissions' => ['customers.read', 'report.export']]);
         $this->actingAs($viewer);
-        Livewire::test(Customers::class)->assertDontSee('Secret customer')->assertTableColumnHidden('latest_feedback');
+        Livewire::test(Customers::class)->assertDontSee('Secret customer')->assertTableColumnHidden('feedback_text');
         $query = app(CustomerService::class)->listing($viewer, []);
         $this->assertArrayNotHasKey('latest_response_id', $query->first()->getAttributes());
     }

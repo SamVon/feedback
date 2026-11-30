@@ -51,7 +51,7 @@ final class CustomerFeedbackController
             'survey_version_id' => 'required|uuid',
             'transaction_id' => 'required|string|max:100',
             'transaction_type' => ['required', Rule::in(PopupPolicy::CUSTOMER_TRANSACTION_TYPES)],
-            'transaction_occurred_at' => 'required|date_format:Y-m-d\TH:i:s\Z|before_or_equal:now',
+            'transaction_occurred_at' => 'nullable|date_format:Y-m-d\TH:i:s\Z|before_or_equal:now',
         ]);
         $payload = [
             'actor_user_id' => $request->attributes->get('customer_actor'),
@@ -59,7 +59,7 @@ final class CustomerFeedbackController
             'transaction_context' => [
                 'transaction_id' => $data['transaction_id'],
                 'transaction_type' => $data['transaction_type'],
-                'transaction_occurred_at' => $data['transaction_occurred_at'],
+                'transaction_occurred_at' => $data['transaction_occurred_at'] ?? null,
             ],
         ];
         [$result, $status] = $invitations->evaluate('customer-app', $this->key($request), $payload, true);

@@ -12,7 +12,6 @@ use App\Filament\Support\FilterFields;
 use App\Filament\Widgets\Trend;
 use App\Models\Question;
 use Filament\Actions\Action;
-use Filament\Notifications\Notification;
 use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -20,6 +19,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Support\Collection;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class Dashboard extends \Filament\Pages\Dashboard
 {
@@ -168,9 +168,11 @@ class Dashboard extends \Filament\Pages\Dashboard
                 Access::check(auth()->user(), 'report.export');
                 Access::check(auth()->user(), 'feedback.read');
                 $this->dispatch('dashboard-export-png');
-            }), Action::make('exportPdf')->label('Export PDF')->outlined()->visible(fn () => auth()->user()->can('report.export') && auth()->user()->can('feedback.read'))->action(function (): void {
-                app(Exports::class)->create(auth()->user(), $this->dataFilters(), 'pdf');
-                Notification::make()->title(__('feedback.export_queued'))->success()->send();
+            }), Action::make('exportPdf')->label('Export PDF')->outlined()->visible(fn () => auth()->user()->can('report.export') && auth()->user()->can('feedback.read'))->action(function (): StreamedResponse {
+                $exports = app(Exports::class);
+                $job = $exports->create(auth()->user(), $this->dataFilters(), 'pdf');
+
+                return $exports->download(auth()->user(), $job);
             }), Action::make('exports')->label(__('feedback.reports'))->url(Reports::getUrl())->visible(fn () => Reports::canAccess())];
     }
 

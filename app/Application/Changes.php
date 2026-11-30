@@ -108,7 +108,7 @@ final class Changes
             'transaction_rules.*.transaction_type' => 'required|string|max:50|regex:/^[A-Z][A-Z0-9_]*$/|distinct',
             'transaction_rules.*.enabled' => 'required|boolean',
             'transaction_rules.*.max_responses' => 'required|integer|in:3',
-            'transaction_rules.*.cooldown_days' => 'required|integer|in:30',
+            'transaction_rules.*.cooldown_days' => 'required|integer|between:0,'.PopupPolicy::MAX_COOLDOWN_DAYS,
             'transaction_rules.*.reset_policy' => 'required|in:pending_confirmation',
             'popup_schedule' => 'sometimes|array:starts_at,ends_at',
             'popup_schedule.starts_at' => 'nullable|date_format:Y-m-d\\TH:i:s\\Z',

@@ -36,7 +36,7 @@
                     </div>
                 </dl>
             @elseif ($published)
-                <dl class="eg-rules-overview">
+                <dl class="eg-rules-overview eg-rules-overview-popup">
                     <div>
                         <x-filament::icon icon="heroicon-o-clock" />
                         <div>
@@ -67,7 +67,17 @@
                             <dd>{{ $ruleResource::transactionLabels($published->rules) ?: '—' }}</dd>
                         </div>
                     </div>
+                    <div>
+                        <x-filament::icon icon="heroicon-o-arrow-path" />
+                        <div>
+                            <dt>{{ __('feedback.popup_cooldown_days') }}</dt>
+                            <dd>{{ $ruleResource::cooldownLabel($published->rules) }}</dd>
+                        </div>
+                    </div>
                 </dl>
+                @if (\App\Application\PopupPolicy::unlimitedForTesting())
+                    <p class="eg-rules-empty">{{ __('feedback.popup_cooldown_testing_hint') }}</p>
+                @endif
             @else
                 <p class="eg-rules-empty">{{ __('feedback.rules_no_published') }}</p>
             @endif

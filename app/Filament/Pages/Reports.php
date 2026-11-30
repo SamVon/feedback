@@ -15,6 +15,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class Reports extends Page implements HasTable
 {
@@ -58,10 +59,16 @@ class Reports extends Page implements HasTable
         return $schema->components(FilterFields::make())->statePath('filters')->columns(3);
     }
 
-    public function createExport(string $format = 'csv'): void
+    public function createExport(string $format = 'csv'): ?StreamedResponse
     {
-        app(Exports::class)->create(auth()->user(), $this->filtersForm->getState(), $format);
+        $exports = app(Exports::class);
+        $job = $exports->create(auth()->user(), $this->filtersForm->getState(), $format);
+        if ($format === 'pdf') {
+            return $exports->download(auth()->user(), $job);
+        }
         Notification::make()->title(__('feedback.export_queued'))->success()->send();
+
+        return null;
     }
 
     public function table(Table $table): Table

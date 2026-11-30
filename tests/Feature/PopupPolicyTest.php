@@ -120,6 +120,95 @@ class PopupPolicyTest extends TestCase
         $this->assertDatabaseCount('feedback_responses', 2);
     }
 
+    public function test_rules_editor_cooldown_takes_effect_only_after_publishing_and_uses_last_answer_time(): void
+    {
+        $this->prepare();
+        $invitation = $this->eligibility('BUY_GOLD', 'before-edit')->assertCreated()->json('invitation_id');
+        $this->apiPost('responses', $this->response($invitation), 'before-edit-answer')->assertCreated();
+        $published = RuleVersion::where('status', 'published')->firstOrFail();
+        $originalRules = $published->rules;
+        $this->actingAs($this->staff);
+        Livewire::test(ListRules::class)->callTableAction('newVersion', $published, data: ['popup_cooldown_days' => 7])
+            ->assertHasNoTableActionErrors();
+        $draft = RuleVersion::where('status', 'draft')->firstOrFail();
+        $this->assertSame([7], collect($draft->rules['transaction_rules'])->pluck('cooldown_days')->unique()->values()->all());
+        $this->assertSame($originalRules, $published->fresh()->rules);
+        $this->eligibility('BUY_GOLD', 'still-old-policy')->assertJsonPath('cooldown_days', 30)
+            ->assertJsonPath('cooldown_until', '2026-01-31T12:00:00Z');
+        Livewire::test(ListRules::class)->callTableAction('publish', $draft, data: ['revision' => $draft->revision])
+            ->assertHasNoTableActionErrors();
+        $this->getJson('/internal/v1/feedback/config?survey_code=popup-test')
+            ->assertOk()->assertJsonPath('rules.transaction_rules.0.cooldown_days', 7);
+        $this->eligibility('BUY_GOLD', 'new-policy')->assertJsonPath('cooldown_days', 7)
+            ->assertJsonPath('reason', 'cooldown_active')->assertJsonPath('cooldown_until', '2026-01-08T12:00:00Z');
+        Livewire::test(ListRules::class)->mountTableAction('details', $draft->fresh())
+            ->assertMountedActionModalSee(__('feedback.rules_days', ['count' => 7]));
+        $this->travelTo(Carbon::parse('2026-01-08T11:59:59Z'));
+        $this->eligibility('BUY_GOLD', 'seven-days-too-soon')->assertJsonPath('reason', 'cooldown_active');
+        $this->travel(1)->second();
+        $this->eligibility('BUY_GOLD', 'seven-days-complete')->assertCreated()->assertJsonPath('eligible', true)
+            ->assertJsonPath('successful_response_count', 1);
+        $this->eligibility('SALE_GOLD', 'sale-independent')->assertCreated()->assertJsonPath('successful_response_count', 0);
+    }
+
+    public function test_zero_cooldown_removes_waiting_period_but_preserves_three_answer_limit(): void
+    {
+        $this->prepare();
+        $rules = $this->rules();
+        $rules['transaction_rules'][0]['cooldown_days'] = 0;
+        $rules['transaction_rules'][1]['cooldown_days'] = 14;
+        $version = app(Changes::class)->ruleDraft($this->staff, $rules);
+        app(Changes::class)->transition($this->staff, 'rules', $version->id, $version->revision, 'publish');
+        $this->withHeaders(['Authorization' => 'Bearer popup-test', 'X-Service-ID' => 'app-backend'])
+            ->getJson('/internal/v1/feedback/config?survey_code=popup-test')->assertOk()
+            ->assertJsonPath('rules.transaction_rules.0.cooldown_days', 0)
+            ->assertJsonPath('rules.transaction_rules.1.cooldown_days', 14);
+        for ($index = 1; $index <= 3; $index++) {
+            $id = $this->eligibility('BUY_GOLD', 'no-wait-'.$index)->assertCreated()->assertJsonPath('eligible', true)
+                ->assertJsonPath('cooldown_days', 0)->assertJsonPath('cooldown_until', null)->json('invitation_id');
+            $this->apiPost('responses', $this->response($id, 'no-wait-'.$index), 'answer-no-wait-'.$index)->assertCreated();
+        }
+        $this->eligibility('BUY_GOLD', 'fourth-no-wait')->assertJsonPath('eligible', false)
+            ->assertJsonPath('reason', 'response_limit_reached')->assertJsonPath('successful_response_count', 3);
+        $this->eligibility('SALE_GOLD', 'sale-no-buy-limit')->assertCreated()->assertJsonPath('cooldown_days', 14);
+    }
+
+    #[TestWith([-1])]
+    #[TestWith([366])]
+    #[TestWith([1.5])]
+    public function test_cooldown_validation_rejects_invalid_values_in_editor_and_service(int|float $days): void
+    {
+        $this->prepare();
+        $this->actingAs($this->staff);
+        $published = RuleVersion::firstOrFail();
+        Livewire::test(ListRules::class)->callTableAction('newVersion', $published, data: ['popup_cooldown_days' => $days])
+            ->assertHasTableActionErrors(['popup_cooldown_days']);
+        $this->assertDatabaseCount('rule_versions', 1);
+        $rules = $this->rules();
+        $rules['transaction_rules'][0]['cooldown_days'] = $days;
+        try {
+            app(Changes::class)->ruleDraft($this->staff, $rules);
+            $this->fail('Invalid cooldown accepted');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('transaction_rules.0.cooldown_days', $exception->errors());
+        }
+        $this->assertDatabaseCount('rule_versions', 1);
+    }
+
+    public function test_new_rule_can_set_cooldown_and_customer_service_edit_preserves_it(): void
+    {
+        $this->prepare();
+        $this->actingAs($this->staff);
+        Livewire::test(ListRules::class)->callTableAction('draft', data: ['popup_cooldown_days' => 365])
+            ->assertHasNoTableActionErrors();
+        $draft = RuleVersion::where('status', 'draft')->firstOrFail();
+        $this->assertSame([365], collect($draft->rules['transaction_rules'])->pluck('cooldown_days')->unique()->values()->all());
+        $normalized = PopupPolicy::normalizeRules($draft->rules);
+        $normalized['customer_service']['enabled'] = false;
+        $updated = app(Changes::class)->ruleDraft($this->staff, $normalized, $draft->id, $draft->revision);
+        $this->assertSame(365, $updated->rules['transaction_rules'][0]['cooldown_days']);
+    }
+
     public function test_shown_dismissed_and_invalid_answers_do_not_consume_quota(): void
     {
         $this->prepare();
