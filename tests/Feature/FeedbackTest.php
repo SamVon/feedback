@@ -12,6 +12,8 @@ use App\Application\PopupPolicy;
 use App\Application\ReportFilters;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\FeedbackCenter;
+use App\Filament\Pages\FeedbackReports;
+use App\Filament\Resources\FeedbackResource;
 use App\Filament\Resources\Pages\ListSurveys;
 use App\Filament\Widgets\Metrics;
 use App\Jobs\BuildFeedbackExport;
@@ -301,24 +303,43 @@ class FeedbackTest extends TestCase
         $this->withSession(['feedback_locale' => 'en']);
         $viewer = User::factory()->create(['active' => true, 'permissions' => ['feedback.read']]);
         $this->actingAs($viewer)->get('/admin/feedback-center')->assertOk()
-            ->assertSee('Choose an available page from the sidebar.')
             ->assertDontSee('Manage rating questions')
             ->assertDontSee('Configure pop-up rules')
             ->assertDontSee('Manage survey questions')
-            ->assertDontSee('Rating and feedback report')
+            ->assertSee('Rating and feedback report')
             ->assertDontSee('Feedback reports &amp; exports', false);
         $this->get('/admin/rules')->assertForbidden();
+        $this->get(FeedbackReports::getUrl())->assertForbidden();
 
-        $analyst = User::factory()->create(['active' => true, 'permissions' => ['analytics.read']]);
-        $this->actingAs($analyst)->get(FeedbackCenter::getUrl())->assertOk()
-            ->assertSee('Rating and feedback report');
         $this->assertSame([[
             'label' => __('feedback.feedback_report'),
             'icon' => 'heroicon-s-clipboard-document-list',
-            'url' => Dashboard::getUrl(),
+            'url' => FeedbackResource::getUrl(),
         ]], (new FeedbackCenter)->menuCards());
-        $this->withSession(['feedback_locale' => 'lo'])->get(FeedbackCenter::getUrl())->assertOk()
+
+        $analyst = User::factory()->create(['active' => true, 'permissions' => ['analytics.read']]);
+        $this->actingAs($analyst)->get(FeedbackCenter::getUrl())->assertOk()
+            ->assertSee('Choose an available page from the sidebar.')
+            ->assertDontSee('Rating and feedback report');
+        $this->get(FeedbackReports::getUrl())->assertForbidden();
+        $this->assertSame([], (new FeedbackCenter)->menuCards());
+        $this->actingAs($this->staff)->withSession(['feedback_locale' => 'lo'])->get(FeedbackCenter::getUrl())->assertOk()
             ->assertSee('ລາຍງານການໃຫ້ຄະແນນ ແລະ ຄຳຄິດເຫັນ');
+    }
+
+    public function test_feedback_reports_entry_uses_existing_customer_data_and_permission_boundaries(): void
+    {
+        $this->get(FeedbackReports::getUrl())->assertRedirect('/admin/login');
+        $customerViewer = User::factory()->create(['active' => true, 'permissions' => ['customers.read']]);
+        $this->actingAs($customerViewer)->get(FeedbackReports::getUrl())->assertOk()
+            ->assertSee('eg-customers-page', false)->assertSee('eg-dashboard-tabs', false);
+        Livewire::test(FeedbackReports::class)->assertTableColumnHidden('phone')
+            ->assertTableColumnHidden('display_name')->assertTableColumnHidden('contact_phone')
+            ->assertTableColumnHidden('feedback_text')->assertDontSee('Export Excel')
+            ->call('exportRoster', 'xlsx')->assertForbidden();
+        $this->get('/admin/feedback')->assertForbidden();
+        $customerViewer->update(['active' => false]);
+        $this->actingAs($customerViewer->fresh())->get(FeedbackReports::getUrl())->assertForbidden();
     }
 
     public function test_staff_pages_and_livewire_render_in_both_locales(): void

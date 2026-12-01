@@ -29,7 +29,6 @@
     <p data-dashboard-export-status role="status" aria-live="polite" class="eg-dashboard-export-status" hidden></p>
     <div class="eg-dashboard" data-dashboard-capture>
         <div class="eg-dashboard-top">
-            @include('filament.partials.feedback-tabs', ['active' => 'dashboard'])
             <section class="eg-dashboard-overview">
                 {{ $this->filtersForm }}
                 <section class="eg-dashboard-card eg-dashboard-customer-total" aria-label="{{ __('feedback.customer_total_title') }}">

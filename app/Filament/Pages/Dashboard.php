@@ -7,7 +7,6 @@ use App\Application\Analytics;
 use App\Application\Exports;
 use App\Application\ReportFilters;
 use App\Application\UserServiceCustomerTotal;
-use App\Filament\Resources\FeedbackResource;
 use App\Filament\Support\FilterFields;
 use App\Filament\Widgets\Trend;
 use App\Models\Question;
@@ -119,9 +118,6 @@ class Dashboard extends \Filament\Pages\Dashboard
     {
         return [
             static::getRouteName(),
-            Customers::getRouteName(),
-            CustomerDetail::getRouteName(),
-            FeedbackResource::getRouteBaseName().'.*',
         ];
     }
 

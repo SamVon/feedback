@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Application\StaffUsers;
+use App\Filament\Pages\Customers;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\FeedbackReports;
 use App\Filament\Pages\Reports;
 use App\Filament\Pages\Settings;
 use App\Filament\Resources\AuditResource;
@@ -47,6 +49,8 @@ class StaffRolesTest extends TestCase
         $this->assertSame($administrator, $user->can('audit.read'));
 
         $this->actingAs($user)->get(Dashboard::getUrl())->assertOk();
+        $this->get(Customers::getUrl())->assertStatus($report ? 200 : 403);
+        $this->get(FeedbackReports::getUrl())->assertStatus($report ? 200 : 403);
         $this->get(FeedbackResource::getUrl())->assertStatus($report ? 200 : 403);
         $this->get(Reports::getUrl())->assertStatus($report ? 200 : 403);
         $this->get(RuleResource::getUrl())->assertStatus($setting ? 200 : 403);

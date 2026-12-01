@@ -7,6 +7,7 @@ use App\Filament\Pages\CustomerDetail;
 use App\Filament\Pages\Customers;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\FeedbackCenter;
+use App\Filament\Pages\FeedbackReports;
 use App\Filament\Resources\FeedbackResource;
 use App\Filament\Resources\Pages\ListFeedback;
 use App\Filament\Resources\Pages\ViewFeedback;
@@ -129,35 +130,29 @@ class FeedbackHistoryLayoutTest extends FeedbackTest
             ->assertSee('lang="lo"', false);
     }
 
-    public function test_dashboard_tabs_keep_existing_urls_and_dashboard_sidebar_selected(): void
+    public function test_report_tabs_use_report_entry_and_keep_feedback_center_sidebar_selected(): void
     {
         [$response] = $this->history();
         $this->actingAs($this->staff);
-        $tabs = [Dashboard::getUrl(), Customers::getUrl(), FeedbackResource::getUrl()];
+        $tabs = [FeedbackReports::getUrl(), FeedbackResource::getUrl()];
 
-        foreach ($tabs as $active => $url) {
+        foreach ([FeedbackReports::getUrl(), Customers::getUrl(), FeedbackResource::getUrl()] as $url) {
+            $active = $url === FeedbackResource::getUrl() ? 1 : 0;
             $html = $this->get($url)->assertOk()->getContent();
             $document = new \DOMDocument;
             @$document->loadHTML('<?xml encoding="utf-8" ?>'.$html);
             $xpath = new \DOMXPath($document);
             $links = $xpath->query('//nav[contains(@class,"eg-dashboard-tabs")]/a');
-            $this->assertCount(3, $links);
+            $this->assertCount(2, $links);
             foreach ($tabs as $index => $target) {
                 $this->assertSame($target, $links[$index]->getAttribute('href'));
                 $this->assertSame($active === $index ? 'page' : '', $links[$index]->getAttribute('aria-current'));
             }
-            if ($active > 0) {
-                $parent = $xpath->query('//nav[contains(@class,"eg-customer-detail-breadcrumb")]/a');
-                $current = $xpath->query('//nav[contains(@class,"eg-customer-detail-breadcrumb")]/span[@aria-current="page"]');
-                $this->assertCount(1, $parent);
-                $this->assertSame(Dashboard::getUrl(), $parent[0]->getAttribute('href'));
-                $this->assertSame(trim($links[0]->textContent), trim($parent[0]->textContent));
-                $this->assertCount(1, $current);
-                $this->assertSame(trim($links[$active]->textContent), trim($current[0]->textContent));
-            }
+            $parent = $xpath->query('//nav[contains(@class,"eg-customer-detail-breadcrumb")]/a');
+            $this->assertSame(FeedbackCenter::getUrl(), $parent[0]->getAttribute('href'));
             $selected = $xpath->query('//li[contains(concat(" ",normalize-space(@class)," ")," fi-active ")]/a[contains(@class,"fi-sidebar-item-btn")]');
             $this->assertCount(1, $selected);
-            $this->assertSame(Dashboard::getUrl(), $selected[0]->getAttribute('href'));
+            $this->assertSame(FeedbackCenter::getUrl(), $selected[0]->getAttribute('href'));
         }
 
         $member = app(\App\Application\Customers::class)->listing($this->staff, ['source' => 'auto_prompt'], answeredOnly: true)->firstOrFail();
@@ -171,7 +166,7 @@ class FeedbackHistoryLayoutTest extends FeedbackTest
             $xpath = new \DOMXPath($document);
             $selected = $xpath->query('//li[contains(concat(" ",normalize-space(@class)," ")," fi-active ")]/a[contains(@class,"fi-sidebar-item-btn")]');
             $this->assertCount(1, $selected);
-            $this->assertSame(Dashboard::getUrl(), $selected[0]->getAttribute('href'));
+            $this->assertSame(FeedbackCenter::getUrl(), $selected[0]->getAttribute('href'));
         }
     }
 

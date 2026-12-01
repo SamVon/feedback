@@ -1,11 +1,9 @@
 <x-filament-panels::page>
     <div class="eg-customers-page eg-feedback-history-page">
         <nav class="eg-customer-detail-breadcrumb eg-feedback-breadcrumb" aria-label="{{ __('feedback.feedback_history') }}">
-            @if (\App\Filament\Pages\Dashboard::canAccess())
-                <a href="{{ \App\Filament\Pages\Dashboard::getUrl() }}">{{ __('feedback.dashboard') }}</a>
-            @else
-                <a href="{{ \App\Filament\Pages\FeedbackCenter::getUrl() }}">{{ __('feedback.feedback_center') }}</a>
-            @endif
+            <a href="{{ \App\Filament\Pages\FeedbackCenter::getUrl() }}">{{ __('feedback.feedback_center') }}</a>
+            <span aria-hidden="true">›</span>
+            <a href="{{ \App\Filament\Pages\FeedbackReports::entryUrl() }}">{{ __('feedback.feedback_report') }}</a>
             <span aria-hidden="true">›</span>
             <span aria-current="page">{{ __('feedback.feedback_history') }}</span>
         </nav>
