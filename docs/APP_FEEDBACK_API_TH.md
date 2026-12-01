@@ -219,9 +219,11 @@ Idempotency-Key: eligibility-buy-transaction-001
 | ฟิลด์ | ความหมาย |
 |---|---|
 | `survey_version_id` | UUID ระดับบนสุดจาก `GET /config?source=auto_prompt` ที่โหลดคำถามชุดนี้ |
-| `transaction_id` | ID ธุรกรรมจากแอป สูงสุด 100 ตัวอักษร |
+| `transaction_id` | ID ธุรกรรมจากแอป สูงสุด 100 ตัวอักษร ส่ง `null` หรือไม่ส่งได้ หากไม่มี ID |
 | `transaction_type` | `BUY_GOLD`, `SALE_GOLD`, `WITHDRAW_GOLD`, `INVESTMENT`, `AUTO_BUY_SALE_GOLD` หรือ `GOLDEN_GIFT` ต้องเปิดใช้ใน Rules ที่เผยแพร่แล้ว |
 | `transaction_occurred_at` | เวลาธุรกรรมที่แอปรายงาน เป็น UTC และไม่อยู่ในอนาคต |
+
+เมื่อไม่มี `transaction_id` ให้สร้าง `Idempotency-Key` เฉพาะสำหรับแต่ละธุรกรรม และใช้ key เดิมกับ body เดิมเมื่อ retry หากใช้ key ใหม่ ระบบไม่สามารถระบุได้ว่าเป็นธุรกรรมเดิม และอาจสร้าง invitation ซ้ำ ส่วน API ภายในที่ยืนยันธุรกรรมยังต้องส่ง `transaction_id`
 
 ตัวอย่างเมื่อผ่านและสร้าง invitation ใหม่ `201 Created`:
 

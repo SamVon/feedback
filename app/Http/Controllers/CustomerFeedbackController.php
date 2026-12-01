@@ -49,7 +49,7 @@ final class CustomerFeedbackController
     {
         $data = $request->validate([
             'survey_version_id' => 'required|uuid',
-            'transaction_id' => 'required|string|max:100',
+            'transaction_id' => 'nullable|string|max:100',
             'transaction_type' => ['required', Rule::in(PopupPolicy::CUSTOMER_TRANSACTION_TYPES)],
             'transaction_occurred_at' => 'nullable|date_format:Y-m-d\TH:i:s\Z|before_or_equal:now',
         ]);
@@ -57,7 +57,7 @@ final class CustomerFeedbackController
             'actor_user_id' => $request->attributes->get('customer_actor'),
             'survey_version_id' => $data['survey_version_id'],
             'transaction_context' => [
-                'transaction_id' => $data['transaction_id'],
+                'transaction_id' => $data['transaction_id'] ?? null,
                 'transaction_type' => $data['transaction_type'],
                 'transaction_occurred_at' => $data['transaction_occurred_at'] ?? null,
             ],

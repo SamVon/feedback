@@ -18,17 +18,22 @@ final class Invitations
         $data = Validator::make($data, [
             'actor_user_id' => 'required|string|max:100', 'survey_version_id' => 'required|uuid',
             'transaction_context' => 'required|array:transaction_id,transaction_type,transaction_occurred_at,verified_at,success_verified',
-            'transaction_context.transaction_id' => 'required|string|max:100', 'transaction_context.transaction_type' => 'required|string|max:50',
+            'transaction_context.transaction_id' => ($clientReported ? 'nullable' : 'required').'|string|max:100', 'transaction_context.transaction_type' => 'required|string|max:50',
             'transaction_context.transaction_occurred_at' => ($clientReported ? 'nullable' : 'required').'|date_format:Y-m-d\TH:i:s\Z|before_or_equal:now',
             'transaction_context.verified_at' => $clientReported ? 'prohibited' : 'required|date_format:Y-m-d\TH:i:s\Z|before_or_equal:now|after_or_equal:transaction_context.transaction_occurred_at',
             'transaction_context.success_verified' => $clientReported ? 'prohibited' : 'required|accepted',
         ])->validate();
         $data['transaction_context']['transaction_occurred_at'] ??= null;
+        if ($clientReported) {
+            $data['transaction_context']['transaction_id'] ??= null;
+        }
 
         return DB::transaction(function () use ($caller, $key, $data, $clientReported): array {
             Idempotency::lockActor($data['actor_user_id']);
             $result = app(Idempotency::class)->run($caller, 'invitations.create', $key, $data, function () use ($caller, $data, $clientReported): array {
-                Idempotency::lockActor('__transaction:'.hash('sha256', $caller.':'.$data['transaction_context']['transaction_id']));
+                if ($data['transaction_context']['transaction_id'] !== null) {
+                    Idempotency::lockActor('__transaction:'.hash('sha256', $caller.':'.$data['transaction_context']['transaction_id']));
+                }
                 $version = SurveyVersion::where('status', 'published')->findOrFail($data['survey_version_id']);
                 abort_unless(ChannelPolicy::surveySupports($version, 'auto_prompt'), 422, 'Survey not available for auto prompt.');
                 abort_if(SurveyPresentation::questions($version, 'auto_prompt')->isEmpty(), 422, 'No enabled rating questions for auto prompt.');
@@ -36,7 +41,7 @@ final class Invitations
                 $contextData = $data['transaction_context'];
                 unset($contextData['success_verified']);
                 $contextData['verification_source'] = $clientReported ? 'client_reported' : 'service_verified';
-                $context = TransactionContext::where('caller', $caller)->where('transaction_id', $contextData['transaction_id'])->first();
+                $context = $contextData['transaction_id'] === null ? null : TransactionContext::where('caller', $caller)->where('transaction_id', $contextData['transaction_id'])->first();
                 if ($context) {
                     $sameOccurredAt = $contextData['transaction_occurred_at'] === null
                         ? $context->transaction_occurred_at === null

@@ -314,6 +314,47 @@ class CustomerFeedbackApiTest extends FeedbackTest
         $this->withHeader('Idempotency-Key', 'unknown-time-answer')->postJson('/api/v1/feedback/responses', $answer)->assertCreated();
     }
 
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function test_customer_can_omit_transaction_id_and_retry_with_same_key(bool $includeField): void
+    {
+        $this->freezeTime();
+        config(['feedback.customer_jwt_secret' => 'test-customer-secret']);
+        $transaction = ['survey_version_id' => $this->survey->id, 'transaction_type' => 'BUY_GOLD'];
+        if ($includeField) {
+            $transaction['transaction_id'] = null;
+        }
+        $this->withToken($this->token())->withHeader('Idempotency-Key', 'unknown-id-1');
+        $receipt = $this->postJson('/api/v1/feedback/eligibility', $transaction)->assertCreated()->assertJsonPath('eligible', true)->json();
+        $this->assertDatabaseHas('transaction_contexts', ['transaction_id' => null, 'actor_user_id' => 'customer-1', 'transaction_type' => 'BUY_GOLD']);
+        $this->postJson('/api/v1/feedback/eligibility', $transaction)->assertOk()->assertExactJson($receipt);
+        $transaction['transaction_id'] = null;
+        $this->postJson('/api/v1/feedback/eligibility', $transaction)->assertOk()->assertExactJson($receipt);
+        $transaction['transaction_type'] = 'SALE_GOLD';
+        $this->postJson('/api/v1/feedback/eligibility', $transaction)->assertConflict();
+        $transaction['transaction_type'] = 'BUY_GOLD';
+        $second = $this->withHeader('Idempotency-Key', 'unknown-id-2')->postJson('/api/v1/feedback/eligibility', $transaction)
+            ->assertCreated()->json('invitation_id');
+        $this->assertNotSame($receipt['invitation_id'], $second);
+        $this->assertDatabaseCount('transaction_contexts', 2);
+        $this->assertDatabaseCount('feedback_invitations', 2);
+        $answer = $this->payload('unknown-id-answer');
+        $answer['source'] = 'auto_prompt';
+        $answer['invitation_id'] = $receipt['invitation_id'];
+        $this->withHeader('Idempotency-Key', 'unknown-id-answer')->postJson('/api/v1/feedback/responses', $answer)->assertCreated();
+        $this->withHeader('Idempotency-Key', 'unknown-id-3')->postJson('/api/v1/feedback/eligibility', $transaction)
+            ->assertOk()->assertJsonPath('eligible', false)->assertJsonPath('reason', 'cooldown_active');
+    }
+
+    public function test_internal_verified_eligibility_still_requires_transaction_id(): void
+    {
+        $transaction = $this->eligibilityData();
+        $transaction['transaction_context']['transaction_id'] = null;
+        $this->withHeaders(['Authorization' => 'Bearer test-service-token', 'X-Service-ID' => 'app-backend', 'Idempotency-Key' => 'verified-null-id'])
+            ->postJson('/internal/v1/feedback/eligibility', $transaction)->assertUnprocessable();
+        $this->assertDatabaseCount('transaction_contexts', 0);
+    }
+
     public function test_customer_eligibility_rejects_invalid_or_future_non_null_transaction_times(): void
     {
         $this->freezeTime();
