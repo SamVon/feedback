@@ -409,6 +409,8 @@
 .eg-customer-list-card .fi-ta-search-field { display: none; }
 .eg-customer-list-card .fi-ta-header-cell { background: #f5f6f8; font-size: 12px; white-space: nowrap; }
 .eg-customer-list-card .fi-ta-cell { font-size: 12px; padding-block: 18px; }
+.eg-customer-list-card .eg-customer-transaction-header { padding: 14px 20px; text-align: center; }
+.eg-customer-list-card .fi-ta-cell.eg-customer-transaction-cell { min-width: 160px; padding: 18px 20px; text-align: center; vertical-align: middle; }
 .eg-customer-feedback-cell { min-width: 210px; max-width: 320px; white-space: normal; overflow-wrap: anywhere; }
 .eg-customer-feedback-cell ul { list-style: disc; padding-inline-start: 16px; margin-top: 8px; color: #627080; font-size: 12px; }
 .eg-customer-stars { color: #f5b400; display: inline-flex; gap: 3px; font-size: 19px; white-space: nowrap; }

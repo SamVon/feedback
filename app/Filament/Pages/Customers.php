@@ -136,10 +136,12 @@ class Customers extends Page implements HasTable
                 ->visible(fn (): bool => auth()->user()->can('customer_identity.read')),
             TextColumn::make('contact_phone')->label(__('feedback.customer_phone'))->state(fn (CohortMember $record): ?string => $record->phone)->placeholder('—')
                 ->visible(fn (): bool => auth()->user()->can('customer_identity.read')),
-            TextColumn::make('response_count')->label(__('feedback.responses'))->numeric(),
             TextColumn::make('transaction_type')->label(__('feedback.transaction_type'))
                 ->state(fn (CohortMember $record): ?string => ($type = $record->latestFilteredResponse?->context?->transaction_type)
                     ? __('feedback.rules_transaction_names')[$type] ?? $type : null)
+                ->alignCenter()
+                ->extraHeaderAttributes(['class' => 'eg-customer-transaction-header'])
+                ->extraCellAttributes(['class' => 'eg-customer-transaction-cell'])
                 ->wrap()->placeholder('—')->visible(fn (): bool => auth()->user()->can('feedback.read')),
             TextColumn::make('invitation_status')->label(__('feedback.invitation_status'))
                 ->state(fn (CohortMember $record): string => __('feedback.'.(! $record->identity_complete ? 'unknown'
