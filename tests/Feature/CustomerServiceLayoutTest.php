@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Application\Changes;
 use App\Application\ChannelPolicy;
+use App\Filament\Pages\FeedbackCenter;
 use App\Filament\Pages\Settings;
+use App\Filament\Resources\AuditResource;
 use App\Filament\Resources\CustomerServiceResource;
 use App\Filament\Resources\Pages\ListCustomerServices;
 use App\Filament\Resources\Pages\ListRules;
@@ -18,6 +20,17 @@ use Livewire\Livewire;
 
 class CustomerServiceLayoutTest extends FeedbackTest
 {
+    public function test_feedback_center_shows_moved_settings_only_to_authorized_staff(): void
+    {
+        $this->actingAs($this->staff)->get(FeedbackCenter::getUrl())->assertOk()
+            ->assertSee(CustomerServiceResource::getUrl(), false)
+            ->assertSee(AuditResource::getUrl(), false);
+        $reader = User::factory()->create(['active' => true, 'permissions' => ['feedback.read']]);
+        $this->actingAs($reader)->get(FeedbackCenter::getUrl())->assertOk()
+            ->assertDontSee(CustomerServiceResource::getUrl(), false)
+            ->assertDontSee(AuditResource::getUrl(), false);
+    }
+
     public function test_customer_service_layout_popup_edit_and_create_preserve_closed_feedback_page(): void
     {
         $rules = $this->rule->rules;
@@ -44,7 +57,8 @@ class CustomerServiceLayoutTest extends FeedbackTest
     public function test_customer_service_layout_settings_card_and_single_latest_row_open_a_modal(): void
     {
         $this->actingAs($this->staff);
-        $this->get(Settings::getUrl())->assertOk()->assertSee('Customer Service')->assertSee(CustomerServiceResource::getUrl(), false);
+        $this->get(FeedbackCenter::getUrl())->assertOk()->assertSee(CustomerServiceResource::getUrl(), false);
+        $this->get(Settings::getUrl())->assertOk()->assertDontSee(CustomerServiceResource::getUrl(), false);
         $service = ChannelPolicy::customerService($this->rule->rules);
         $service['name'] = ['en' => 'Latest feedback', 'lo' => 'ຄຳຄິດເຫັນລ່າສຸດ'];
         $draft = app(Changes::class)->ruleDraft($this->staff, array_replace($this->rule->rules, ['customer_service' => $service]));

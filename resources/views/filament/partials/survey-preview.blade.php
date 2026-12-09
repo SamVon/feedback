@@ -1,5 +1,5 @@
 @php
-    $previewQuestions = $version->questions->where('enabled', true)->map(fn ($question) => \App\Application\SurveyPresentation::question($question))->values();
+    $previewQuestions = $version->questions->when(! ($includeDisabled ?? false), fn ($questions) => $questions->where('enabled', true))->map(fn ($question) => \App\Application\SurveyPresentation::question($question))->values();
 @endphp
 <div class="eg-mobile-preview" x-data="feedbackPreview(@js($previewQuestions), @js(app()->getLocale()), @js($source ?? 'always_on'))">
     <p class="eg-preview-notice">{{ __('feedback.preview_only') }} · v{{ $version->version }}</p>

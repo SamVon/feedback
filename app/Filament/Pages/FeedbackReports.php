@@ -6,6 +6,8 @@ use App\Filament\Resources\FeedbackResource;
 
 class FeedbackReports extends Customers
 {
+    public string $nameSearch = '';
+
     protected static ?string $slug = 'feedback-reports';
 
     protected static bool $shouldRegisterNavigation = false;
@@ -18,5 +20,10 @@ class FeedbackReports extends Customers
     public function getTitle(): string
     {
         return __('feedback.feedback_report');
+    }
+
+    public function updatedNameSearch(): void
+    {
+        $this->resetPage();
     }
 }

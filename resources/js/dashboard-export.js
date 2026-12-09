@@ -76,7 +76,7 @@ async function renderPng(svgUrl, width, height, pixelRatio) {
     canvas.width = Math.floor(width * pixelRatio);
     canvas.height = Math.floor(height * pixelRatio);
     const context = canvas.getContext('2d');
-    context.fillStyle = '#f6f6f6';
+    context.fillStyle = '#f3f8f9';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
@@ -112,7 +112,7 @@ window.addEventListener('dashboard-export-png', async () => {
             width,
             height,
             pixelRatio,
-            backgroundColor: '#f6f6f6',
+            backgroundColor: '#f3f8f9',
             preferredFontFormat: 'woff2',
             fetchRequestInit: { signal: controller.signal },
             filter: (node) => node.tagName !== 'SCRIPT' && !node.hasAttribute?.('data-dashboard-export-exclude'),

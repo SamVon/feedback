@@ -24,6 +24,7 @@ final class RuleEditorAction
             ->authorize(fn (): bool => auth()->user()?->can(['rules.read', 'rules.edit']) ?? false)
             ->modalHeading(__($creating ? 'feedback.new_rules' : 'feedback.edit_rules'))
             ->modalWidth(Width::ThreeExtraLarge)
+            ->extraModalWindowAttributes(['class' => 'eg-rules-editor-modal'])
             ->modalFooterActionsAlignment(Alignment::End)
             ->modalSubmitActionLabel(__('feedback.rating_save_draft'))
             ->modalCancelAction(false)

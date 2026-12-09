@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Application\StaffUsers;
 use App\Filament\Pages\Customers;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\FeedbackCenter;
 use App\Filament\Pages\FeedbackReports;
 use App\Filament\Pages\Reports;
-use App\Filament\Pages\Settings;
 use App\Filament\Resources\AuditResource;
 use App\Filament\Resources\FeedbackResource;
 use App\Filament\Resources\Pages\ListUsers;
@@ -57,9 +57,9 @@ class StaffRolesTest extends TestCase
         $this->get(UserResource::getUrl())->assertStatus($administrator ? 200 : 403);
         $this->get(AuditResource::getUrl())->assertStatus($administrator ? 200 : 403);
         if ($setting) {
-            $page = $this->get(Settings::getUrl())->assertOk();
+            $page = $this->get(FeedbackCenter::getUrl())->assertOk();
             if ($administrator) {
-                $page->assertSee(__('feedback.staff_users'))->assertSee(__('feedback.audit'));
+                $page->assertSee(__('feedback.audit'));
             } else {
                 $page->assertDontSee(__('feedback.staff_users'))->assertDontSee(__('feedback.audit'));
             }

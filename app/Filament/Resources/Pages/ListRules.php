@@ -55,6 +55,7 @@ class ListRules extends ListRecords
             ->authorize(fn (): bool => auth()->user()?->can(['rules.read', 'rules.edit', 'changes.publish']) ?? false)
             ->modalHeading(__('feedback.edit_daily_limit'))
             ->modalWidth(Width::Large)
+            ->extraModalWindowAttributes(['class' => 'eg-rules-editor-modal'])
             ->modalFooterActionsAlignment(Alignment::End)
             ->modalSubmitActionLabel(__('feedback.daily_limit_save'))
             ->fillForm(fn (): array => ['response_limit' => DailyFeedbackLimit::current()?->response_limit ?? DailyFeedbackLimit::DEFAULT_LIMIT])

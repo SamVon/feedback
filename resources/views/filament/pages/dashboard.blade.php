@@ -1,4 +1,11 @@
 <x-filament-panels::page>
+    <div class="eg-dashboard-page">
+    <nav class="eg-customer-detail-breadcrumb eg-feedback-breadcrumb" aria-label="{{ __('feedback.dashboard') }}">
+        <a href="{{ \App\Filament\Pages\FeedbackCenter::getUrl() }}">{{ __('feedback.feedback_center') }}</a>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">{{ __('feedback.dashboard') }}</span>
+    </nav>
+    @include('filament.partials.feedback-tabs', ['active' => 'dashboard'])
     @php
         $summary = $this->summary();
         $customerTotal = $this->customerTotal();
@@ -64,21 +71,50 @@
                 <div class="eg-dashboard-summary">
                     <div class="eg-dashboard-stat-stack">
                         <article class="eg-dashboard-card eg-dashboard-stat">
-                            <div class="eg-dashboard-card-heading"><h2>{{ __('feedback.average') }}</h2><span class="eg-dashboard-icon"><x-filament::icon icon="heroicon-s-star" /></span></div>
+                            <div class="eg-dashboard-card-heading">
+                                <h2>{{ __('feedback.average') }}</h2>
+                                <span class="eg-dashboard-icon" aria-hidden="true">
+                                    <svg class="eg-dashboard-metric-icon" viewBox="0 0 32 32" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                        <path transform="translate(16 9)" d="m0-7 2.1 4.8h5.2L3.1 1.1l1.4 5.2L0 3.2l-4.5 3.1 1.4-5.2-4.2-3.3h5.2Z" />
+                                        <path transform="translate(8 23)" d="m0-7 2.1 4.8h5.2L3.1 1.1l1.4 5.2L0 3.2l-4.5 3.1 1.4-5.2-4.2-3.3h5.2Z" />
+                                        <path transform="translate(24 23)" d="m0-7 2.1 4.8h5.2L3.1 1.1l1.4 5.2L0 3.2l-4.5 3.1 1.4-5.2-4.2-3.3h5.2Z" />
+                                    </svg>
+                                </span>
+                            </div>
                             <p class="eg-dashboard-number">{{ $summary['average'] === null ? __('feedback.no_data') : number_format($summary['average'], 2).' / 5.0' }}</p>
-                            <p class="eg-dashboard-muted">{{ number_format($summary['rating_count']) }} {{ __('feedback.ratings') }}</p>
-                            @isset($summary['rating_question_label'])
-                                <p class="eg-dashboard-muted">{{ $summary['rating_question_survey'] }} · {{ $summary['rating_question_label'] }}</p>
-                            @endisset
                         </article>
                         <article class="eg-dashboard-card eg-dashboard-stat">
-                            <div class="eg-dashboard-card-heading"><h2>{{ __('feedback.csat_score') }}</h2><span class="eg-dashboard-icon"><x-filament::icon icon="heroicon-o-chart-bar" /></span></div>
+                            <div class="eg-dashboard-card-heading">
+                                <h2>{{ __('feedback.csat_score') }}</h2>
+                                <span class="eg-dashboard-icon" aria-hidden="true">
+                                    <svg class="eg-dashboard-metric-icon" viewBox="0 0 32 32" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                        <rect x="3" y="22" width="6" height="9" rx=".5" />
+                                        <rect x="13" y="11" width="6" height="20" rx=".5" />
+                                        <rect x="23" y="18" width="6" height="13" rx=".5" />
+                                        <path transform="translate(6 17) scale(.52)" d="m0-7 2.1 4.8h5.2L3.1 1.1l1.4 5.2L0 3.2l-4.5 3.1 1.4-5.2-4.2-3.3h5.2Z" />
+                                        <path transform="translate(16 5) scale(.52)" d="m0-7 2.1 4.8h5.2L3.1 1.1l1.4 5.2L0 3.2l-4.5 3.1 1.4-5.2-4.2-3.3h5.2Z" />
+                                        <path transform="translate(26 13) scale(.52)" d="m0-7 2.1 4.8h5.2L3.1 1.1l1.4 5.2L0 3.2l-4.5 3.1 1.4-5.2-4.2-3.3h5.2Z" />
+                                    </svg>
+                                </span>
+                            </div>
                             <p class="eg-dashboard-number">{{ $summary['csat'] === null ? __('feedback.no_data') : number_format($summary['csat'], 1).'%' }}</p>
-                            <p class="eg-dashboard-muted">{{ __('feedback.csat_hint') }}</p>
                         </article>
                     </div>
                     <article class="eg-dashboard-card">
-                        <div class="eg-dashboard-card-heading"><h2>{{ __('feedback.respondent_gender_title') }}</h2><span class="eg-dashboard-icon"><x-filament::icon icon="heroicon-o-users" /></span></div>
+                        <div class="eg-dashboard-card-heading">
+                            <h2>{{ __('feedback.respondent_gender_title') }}</h2>
+                            <span class="eg-dashboard-icon" aria-hidden="true">
+                                <svg class="eg-dashboard-metric-icon" viewBox="0 0 32 32" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                    <circle cx="7.5" cy="7" r="4.8" />
+                                    <circle cx="24.5" cy="7" r="4.8" />
+                                    <path d="M1 23v-5a6.5 6.5 0 0 1 13 0v8Zm30 0v-5a6.5 6.5 0 0 0-13 0v8Z" />
+                                    <g stroke="var(--dashboard-blue)" stroke-width="1.2">
+                                        <circle cx="16" cy="12" r="5.4" />
+                                        <path d="M7 29v-6a9 9 0 0 1 18 0v6a26 26 0 0 1-18 0Z" />
+                                    </g>
+                                </svg>
+                            </span>
+                        </div>
                         <div class="eg-dashboard-responders eg-dashboard-genders">
                             <div class="eg-dashboard-ring eg-dashboard-gender-ring" role="img"
                                 aria-label="{{ __('feedback.respondent_gender_chart', ['female' => $genderSummary['counts']['Female'], 'male' => $genderSummary['counts']['Male'], 'unspecified' => $genderSummary['counts']['Unspecified']]) }}"
@@ -101,20 +137,19 @@
                             </div>
                         </div>
                         @if (! $genderSummary['total'])<p class="eg-dashboard-muted">{{ __('feedback.no_data') }}</p>@endif
-                        <p class="eg-dashboard-muted">{{ __('feedback.respondent_gender_hint') }}</p>
                     </article>
                 </div>
             </section>
         </div>
         <div class="eg-dashboard-grid">
-            <section class="eg-dashboard-card">
-                <h2>{{ __('feedback.distribution') }}</h2>
+            <section class="eg-dashboard-card eg-dashboard-score-card" aria-labelledby="dashboard-score-heading">
+                <h2 id="dashboard-score-heading">{{ __('feedback.score_distribution_title') }}</h2>
                 <div class="eg-dashboard-distribution">
-                    <div class="eg-dashboard-ring" style="background: {{ $summary['rating_count'] ? 'conic-gradient('.implode(', ', $stops).')' : '#edf0f3' }}"><div><span>{{ __('feedback.ratings') }}</span><strong>{{ number_format($summary['rating_count']) }}</strong></div></div>
+                    <div class="eg-dashboard-ring" role="img" aria-label="{{ __('feedback.dashboard_total_column') }}: {{ number_format($summary['rating_count']) }}" style="background: {{ $summary['rating_count'] ? 'conic-gradient('.implode(', ', $stops).')' : '#edf0f3' }}"><div><span>{{ __('feedback.dashboard_total_column') }}</span><strong>{{ number_format($summary['rating_count']) }}</strong></div></div>
                     <table class="eg-dashboard-table">
-                        <thead><tr><th>{{ __('feedback.rating') }}</th><th>{{ __('feedback.responses') }}</th><th>%</th></tr></thead>
+                        <thead><tr><th scope="col">{{ __('feedback.dashboard_rating_column') }}</th><th scope="col">{{ __('feedback.dashboard_total_column') }}</th><th scope="col">%</th></tr></thead>
                         <tbody>@foreach([5, 4, 3, 2, 1] as $rating)
-                            <tr><th><span class="eg-dashboard-dot" style="background: {{ $colors[$rating] }}"></span>{{ $rating }} ★</th><td>{{ number_format($summary['distribution'][$rating]) }}</td><td>{{ $summary['rating_count'] ? number_format(100 * $summary['distribution'][$rating] / $summary['rating_count'], 1).'%' : '—' }}</td></tr>
+                            <tr data-rating-level="{{ $rating }}"><th scope="row"><span class="eg-dashboard-score-label"><span class="eg-dashboard-dot" style="background: {{ $colors[$rating] }}"></span><span>{{ $rating }} {{ __('feedback.dashboard_star') }} ({{ __('feedback.score_satisfaction.'.$rating) }})</span></span></th><td>{{ number_format($summary['distribution'][$rating]) }}</td><td>{{ number_format($summary['rating_count'] ? 100 * $summary['distribution'][$rating] / $summary['rating_count'] : 0, 1) }}%</td></tr>
                         @endforeach</tbody>
                     </table>
                 </div>
@@ -125,8 +160,6 @@
             </div>
             <section class="eg-dashboard-card">
                 <h2>{{ __('feedback.choices') }}</h2>
-                @isset($choices['question'])<p class="eg-dashboard-muted">{{ $choices['question'] }}</p>@endisset
-                <p class="eg-dashboard-muted">{{ __('feedback.choice_denominator_hint') }}</p>
                 <div class="eg-dashboard-choice-list">
                     @forelse(($choices['options'] ?? []) as $choice)
                         <div><div class="eg-dashboard-choice-label"><span>{{ $choice['label'] }}</span><strong>{{ $choice['percent'] === null ? '—' : number_format($choice['percent'], 1).'%' }} ({{ number_format($choice['count']) }})</strong></div>
@@ -135,8 +168,8 @@
                 </div>
             </section>
             @can('feedback.read')
-                <section class="eg-dashboard-card">
-                    <h2>{{ __('feedback.latest') }} · Text Feedback</h2>
+                <section class="eg-dashboard-card eg-dashboard-latest-feedback">
+                    <h2>{{ __('feedback.latest') }} Text Feedback</h2>
                     <div class="eg-dashboard-feedback-list">
                         @forelse($recent as $response)
                             <article class="eg-dashboard-feedback">
@@ -163,5 +196,6 @@
                 </section>
             @endcan
         </div>
+    </div>
     </div>
 </x-filament-panels::page>

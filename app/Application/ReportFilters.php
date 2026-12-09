@@ -30,6 +30,26 @@ final class ReportFilters
         return $query->whereIn($keyColumn, $keys);
     }
 
+    public static function searchName(Builder $query, string $search, string $nameColumn, string $keyColumn): Builder
+    {
+        $search = trim($search);
+        if (! auth()->user()?->can('customer_identity.read') || mb_strlen($search) > 100) {
+            return $query->whereRaw('1=0');
+        }
+        if ($search === '') {
+            return $query;
+        }
+
+        $keys = [];
+        foreach ((clone $query)->withoutEagerLoads()->cursor() as $record) {
+            if (mb_stripos($record->{$nameColumn} ?? '', $search) !== false) {
+                $keys[] = $record->getKey();
+            }
+        }
+
+        return $query->whereIn($keyColumn, $keys);
+    }
+
     public static function dateInput(string|DateTimeInterface $value, bool $until = false): string
     {
         if ($value instanceof DateTimeInterface) {

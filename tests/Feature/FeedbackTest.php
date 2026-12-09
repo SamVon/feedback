@@ -319,10 +319,14 @@ class FeedbackTest extends TestCase
 
         $analyst = User::factory()->create(['active' => true, 'permissions' => ['analytics.read']]);
         $this->actingAs($analyst)->get(FeedbackCenter::getUrl())->assertOk()
-            ->assertSee('Choose an available page from the sidebar.')
-            ->assertDontSee('Rating and feedback report');
+            ->assertSee('Rating and feedback report')
+            ->assertSee(Dashboard::getUrl(), false);
         $this->get(FeedbackReports::getUrl())->assertForbidden();
-        $this->assertSame([], (new FeedbackCenter)->menuCards());
+        $this->assertSame([[
+            'label' => __('feedback.feedback_report'),
+            'icon' => 'heroicon-s-clipboard-document-list',
+            'url' => Dashboard::getUrl(),
+        ]], (new FeedbackCenter)->menuCards());
         $this->actingAs($this->staff)->withSession(['feedback_locale' => 'lo'])->get(FeedbackCenter::getUrl())->assertOk()
             ->assertSee('ລາຍງານການໃຫ້ຄະແນນ ແລະ ຄຳຄິດເຫັນ');
     }

@@ -5,9 +5,6 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\FeedbackCenter;
 use App\Filament\Pages\ManageStaffRoles;
-use App\Filament\Pages\Settings;
-use App\Filament\Resources\AuditResource;
-use App\Filament\Resources\CustomerServiceResource;
 use App\Filament\Resources\UserResource;
 use App\Http\Middleware\StaffLocale;
 use Filament\Enums\ThemeMode;
@@ -50,14 +47,10 @@ class AdminPanelProvider extends PanelProvider
             ->userMenu(false)
             ->navigation(fn (NavigationBuilder $builder): NavigationBuilder => $builder
                 ->items([
-                    ...(Dashboard::canAccess() ? Dashboard::getNavigationItems() : []),
                     ...array_map(
                         fn (NavigationItem $item): NavigationItem => $item->activeWhen(fn (): bool => ! original_request()->routeIs(
-                            AuditResource::getRouteBaseName().'.*',
-                            CustomerServiceResource::getRouteBaseName().'.*',
                             UserResource::getRouteBaseName().'.*',
                             ManageStaffRoles::getRouteName(),
-                            Settings::getRouteName(),
                             ...(Dashboard::canAccess() ? Dashboard::getNavigationItemActiveRoutePattern() : []),
                         )),
                         FeedbackCenter::getNavigationItems(),
@@ -71,24 +64,17 @@ class AdminPanelProvider extends PanelProvider
                             )),
                             UserResource::getNavigationItems(),
                         ) : []),
-                        ...(Settings::canAccess() ? array_map(
-                            fn (NavigationItem $item): NavigationItem => $item->activeWhen(fn (): bool => original_request()->routeIs(
-                                Settings::getRouteName(), CustomerServiceResource::getRouteBaseName().'.*',
-                                AuditResource::getRouteBaseName().'.*',
-                            )),
-                            Settings::getNavigationItems(),
-                        ) : []),
                     ]),
                 ]))
-            ->brandName('Easygold Feedback')
+            ->brandName('Easygold Marketing')
             ->brandLogo(fn () => view('filament.partials.brand'))
             ->brandLogoHeight('5rem')
-            ->favicon(asset('images/easygold-feedback-mark.svg'))
+            ->favicon(asset('images/easygold-marketing-mark.svg'))
             ->renderHook('panels::head.end', fn () => view('filament.partials.theme'))
             ->renderHook('panels::sidebar.logo.after', fn () => view('filament.partials.sidebar-mark'))
             ->renderHook('panels::topbar.end', fn () => view('filament.partials.account-bar'))
             ->colors([
-                'primary' => Color::hex('#ad3535'),
+                'primary' => Color::hex('#073A4B'),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

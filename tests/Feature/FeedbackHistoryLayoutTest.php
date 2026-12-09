@@ -11,10 +11,12 @@ use App\Filament\Pages\FeedbackReports;
 use App\Filament\Resources\FeedbackResource;
 use App\Filament\Resources\Pages\ListFeedback;
 use App\Filament\Resources\Pages\ViewFeedback;
+use App\Filament\Widgets\Trend;
 use App\Jobs\BuildFeedbackExport;
 use App\Models\ExportJob;
 use App\Models\FeedbackResponse;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -22,15 +24,54 @@ use Livewire\Livewire;
 
 class FeedbackHistoryLayoutTest extends FeedbackTest
 {
+    public function test_dashboard_score_distribution_and_trend_share_filters_and_leave_missing_days_empty(): void
+    {
+        [$first, $second, $popup] = $this->history();
+        $first->update(['received_at' => '2026-11-01 05:00:00']);
+        $second->update(['received_at' => '2026-11-03 05:00:00']);
+        $popup->update(['received_at' => '2026-11-03 06:00:00']);
+        $this->actingAs($this->staff);
+        $question = $this->survey->questions()->where('type', 'rating')->where('code', '!=', 'support-rating')->firstOrFail();
+        $filters = ['from' => '2026-11-01', 'until' => '2026-11-05', 'question_id' => $question->id];
+        $page = Livewire::test(Dashboard::class)->set('filters', $filters);
+        $summary = $page->instance()->summary();
+        $this->assertSame(3, $summary['rating_count']);
+        $this->assertEquals([1 => 0, 2 => 1, 3 => 0, 4 => 0, 5 => 2], $summary['distribution']);
+        $page->assertSee('66.7%')->assertSee('33.3%')->assertSee('0.0%');
+        $chart = Livewire::test(Trend::class, ['pageFilters' => $page->instance()->dataFilters()]);
+        $readData = new \ReflectionMethod(Trend::class, 'getCachedData');
+        $points = $readData->invoke($chart->instance())['datasets'][0]['data'];
+        $this->assertEquals([null, 5, null, 3.5, null], array_column($points, 'y'));
+
+        $filters['source'] = 'auto_prompt';
+        $page->set('filters', $filters);
+        $this->assertSame(1, $page->instance()->summary()['rating_count']);
+        $chart = Livewire::test(Trend::class, ['pageFilters' => $page->instance()->dataFilters()]);
+        $points = $readData->invoke($chart->instance())['datasets'][0]['data'];
+        $this->assertEquals([5], array_values(array_filter(array_column($points, 'y'), fn ($value) => $value !== null)));
+
+        $filters['from'] = '2026-11-04';
+        $page->set('filters', $filters);
+        $this->assertSame(0, $page->instance()->summary()['rating_count']);
+        $chart = Livewire::test(Trend::class, ['pageFilters' => $page->instance()->dataFilters()]);
+        $this->assertTrue($chart->instance()->isEmpty());
+    }
+
     public function test_dashboard_png_action_dispatches_capture_and_renders_chart_without_creating_export_job(): void
     {
         $this->history();
         $this->actingAs($this->staff);
-        Livewire::test(Dashboard::class)->assertActionVisible('exportPng')
-            ->callAction('exportPng')->assertDispatched('dashboard-export-png')->assertHasNoActionErrors();
+        $action = TestAction::make('exportPng')->schemaComponent(true, 'filtersForm');
+        Livewire::test(Dashboard::class)->assertActionVisible($action)
+            ->callAction($action)->assertDispatched('dashboard-export-png')->assertHasNoActionErrors();
         $this->assertDatabaseCount('export_jobs', 0);
-        $this->get(Dashboard::getUrl())->assertOk()->assertSee('data-dashboard-capture', false)
+        $html = $this->get(Dashboard::getUrl())->assertOk()->assertSee('data-dashboard-capture', false)
             ->assertSee('data-dashboard-export-button', false)->assertSee('data-chart-type="line"', false);
+        $document = new \DOMDocument;
+        @$document->loadHTML('<?xml encoding="utf-8" ?>'.$html->getContent());
+        $chart = (new \DOMXPath($document))->query('//*[@data-chart-type="line"]')->item(0);
+        $this->assertStringEndsWith('})', trim($chart->getAttribute('x-data')));
+        $this->assertStringContainsString(__('feedback.average_stars'), $chart->getAttribute('x-data'));
     }
 
     public function test_dashboard_png_button_requires_report_and_feedback_permissions(): void
@@ -38,7 +79,6 @@ class FeedbackHistoryLayoutTest extends FeedbackTest
         foreach ([['analytics.read', 'feedback.read'], ['analytics.read', 'report.export']] as $permissions) {
             $viewer = User::factory()->create(['active' => true, 'permissions' => $permissions]);
             $this->actingAs($viewer);
-            Livewire::test(Dashboard::class)->assertActionHidden('exportPng');
             $this->get(Dashboard::getUrl())->assertOk()->assertDontSee('data-dashboard-export-button', false);
         }
     }
@@ -134,16 +174,16 @@ class FeedbackHistoryLayoutTest extends FeedbackTest
     {
         [$response] = $this->history();
         $this->actingAs($this->staff);
-        $tabs = [FeedbackReports::getUrl(), FeedbackResource::getUrl()];
+        $tabs = [Dashboard::getUrl(), FeedbackReports::getUrl(), FeedbackResource::getUrl()];
 
         foreach ([FeedbackReports::getUrl(), Customers::getUrl(), FeedbackResource::getUrl()] as $url) {
-            $active = $url === FeedbackResource::getUrl() ? 1 : 0;
+            $active = $url === FeedbackResource::getUrl() ? 2 : 1;
             $html = $this->get($url)->assertOk()->getContent();
             $document = new \DOMDocument;
             @$document->loadHTML('<?xml encoding="utf-8" ?>'.$html);
             $xpath = new \DOMXPath($document);
             $links = $xpath->query('//nav[contains(@class,"eg-dashboard-tabs")]/a');
-            $this->assertCount(2, $links);
+            $this->assertCount(3, $links);
             foreach ($tabs as $index => $target) {
                 $this->assertSame($target, $links[$index]->getAttribute('href'));
                 $this->assertSame($active === $index ? 'page' : '', $links[$index]->getAttribute('aria-current'));

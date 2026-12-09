@@ -16,18 +16,26 @@
                     </div>
                 @endcan
             </div>
-            <form wire:submit="searchCustomers" class="eg-customer-search-form">
+            <form wire:submit="searchCustomers" class="eg-customer-search-form {{ $this instanceof \App\Filament\Pages\FeedbackReports ? 'eg-feedback-report-search-form' : '' }}">
                 <label class="eg-customer-keyword">
                     <span>{{ __('feedback.customer_search') }}</span>
                     <x-filament::input.wrapper>
                         <x-filament::input wire:model.live.debounce.400ms="tableSearch" :placeholder="__('feedback.customer_search_phone')" />
                     </x-filament::input.wrapper>
                 </label>
+                @if ($this instanceof \App\Filament\Pages\FeedbackReports && auth()->user()->can('customer_identity.read'))
+                    <label class="eg-customer-keyword">
+                        <span>{{ __('feedback.name') }}</span>
+                        <x-filament::input.wrapper>
+                            <x-filament::input wire:model.live.debounce.400ms="nameSearch" maxlength="100" :placeholder="__('feedback.customer_search_name')" />
+                        </x-filament::input.wrapper>
+                    </label>
+                @endif
                 {{ $this->filtersForm }}
                 <x-filament::button type="submit" icon="heroicon-o-magnifying-glass" wire:loading.attr="disabled">{{ __('feedback.customer_search') }}</x-filament::button>
             </form>
         </section>
-        <section class="eg-customer-list-card" aria-label="{{ __('feedback.customers') }}">
+        <section class="eg-customer-list-card {{ $this instanceof \App\Filament\Pages\FeedbackReports ? 'eg-feedback-report-table' : '' }}" aria-label="{{ __('feedback.customers') }}">
             <div wire:loading.delay role="status">{{ __('feedback.loading') }}</div>
             {{ $this->table }}
         </section>

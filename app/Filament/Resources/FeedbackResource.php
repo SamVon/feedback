@@ -51,7 +51,7 @@ class FeedbackResource extends ReadOnlyResource
             TextColumn::make('source')->label(__('feedback.source'))->badge()
                 ->formatStateUsing(fn (string $state): string => __('feedback.history_source_'.$state))->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('context.transaction_type')->label(__('feedback.transaction_type'))->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
-        ])->defaultSort('received_at', 'desc')->paginated([10, 25, 50])->searchable()
+        ])->defaultSort('received_at', 'desc')->paginated([10, 25, 50])->searchable()->columnManager(false)
             ->searchUsing(fn (Builder $query, string $search): Builder => ReportFilters::searchPhone($query, $search, 'customer_phone', 'feedback_responses.id'))
             ->searchPlaceholder(__('feedback.customer_search_phone'))->recordUrl($detailUrl)->recordActions([
                 Action::make('details')->label(__('feedback.details'))->icon('heroicon-m-ellipsis-vertical')->color('gray')

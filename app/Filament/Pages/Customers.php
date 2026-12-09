@@ -61,7 +61,11 @@ class Customers extends Page implements HasTable
     private function customerQuery(): Builder
     {
         try {
-            return app(CustomerService::class)->transactions(auth()->user(), $this->currentFilters(), $this->customerSource);
+            $query = app(CustomerService::class)->transactions(auth()->user(), $this->currentFilters(), $this->customerSource);
+
+            return $this instanceof FeedbackReports && filled($this->nameSearch)
+                ? ReportFilters::searchName($query, $this->nameSearch, 'display_name', 'cohort_members.id')
+                : $query;
         } catch (ValidationException $exception) {
             foreach ($exception->errors() as $field => $messages) {
                 $this->addError('filters.'.$field, $messages[0]);
@@ -128,7 +132,13 @@ class Customers extends Page implements HasTable
         return $table->query(fn (): Builder => $this->customerQuery())->columns([
             TextColumn::make('number')->label('#')->rowIndex(),
             TextColumn::make('phone')->label(__('feedback.customer'))->default('—')
-                ->description(fn (CohortMember $record): ?string => $record->cohort_snapshot_id === null && ! filled($record->display_name) && ! filled($record->phone) ? __('feedback.customer_profile_pending') : ($record->app_reported_phone && filled($record->phone) ? __('feedback.customer_app_reported') : null))
+                ->description(function (CohortMember $record): ?string {
+                    if ($record->cohort_snapshot_id === null && ! filled($record->display_name) && ! filled($record->phone)) {
+                        return __('feedback.customer_profile_pending');
+                    }
+
+                    return $this instanceof FeedbackReports ? null : ($record->app_reported_phone && filled($record->phone) ? __('feedback.customer_app_reported') : null);
+                })
                 ->visible(fn (): bool => auth()->user()->can('customer_identity.read')),
             TextColumn::make('actor_user_id')->label(__('feedback.customer_user_id'))
                 ->toggleable(isToggledHiddenByDefault: true),
@@ -152,11 +162,11 @@ class Customers extends Page implements HasTable
             ViewColumn::make('rating')->label(__('feedback.rating'))->view('filament.partials.customer-answer-values', ['answerField' => 'rating'])->visible(fn (): bool => auth()->user()->can('feedback.read')),
             ViewColumn::make('selected_answers')->label(__('feedback.customer_selected_answers'))->view('filament.partials.customer-answer-values', ['answerField' => 'selected_answers'])->visible(fn (): bool => auth()->user()->can('feedback.read')),
             ViewColumn::make('feedback_text')->label(__('feedback.customer_additional_feedback'))->view('filament.partials.customer-answer-values', ['answerField' => 'feedback_text'])->visible(fn (): bool => auth()->user()->can('feedback.read')),
-        ])->defaultSort(fn (Builder $query): Builder => $query->orderByDesc('cohort_members.latest_at')->orderByDesc('cohort_members.id'))->paginated([10, 25, 50])
+        ])->defaultSort(fn (Builder $query): Builder => $query->orderByDesc('cohort_members.latest_at')->orderByDesc('cohort_members.id'))->paginated([10, 25, 50])->columnManager(false)
             ->searchable()
             ->searchUsing(fn (Builder $query, string $search): Builder => ReportFilters::searchPhone($query, $search, 'phone', 'cohort_members.id'))
             ->searchPlaceholder(__('feedback.customer_search_phone'))
-            ->recordActions([Action::make('history')->label(__('feedback.details'))
+            ->recordActions([Action::make('history')->label(__('feedback.details'))->icon('heroicon-m-ellipsis-vertical')->color('gray')
                 ->authorize(fn (): bool => auth()->user()?->can('feedback.read') ?? false)
                 ->url(fn (CohortMember $record): string => CustomerDetail::getUrl(['record' => $record->id, 'response_id' => $record->latest_response_id,
                     'filters' => ReportFilters::validate($this->currentFilters()), 'customer_source' => $this->customerSource])),

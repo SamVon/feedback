@@ -12,6 +12,7 @@ use App\Filament\Widgets\Trend;
 use App\Models\Question;
 use Filament\Actions\Action;
 use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -104,6 +105,11 @@ class Dashboard extends \Filament\Pages\Dashboard
         return __('feedback.dashboard');
     }
 
+    public function getHeading(): ?string
+    {
+        return null;
+    }
+
     public static function getNavigationGroup(): ?string
     {
         return __('feedback.nav_overview');
@@ -135,7 +141,7 @@ class Dashboard extends \Filament\Pages\Dashboard
                 ->extraInputAttributes(['class' => 'eg-dashboard-date-input']);
         }
 
-        return $schema->columns(['default' => 1, 'md' => 2])->components([
+        return $schema->columns(['default' => 1, 'md' => 2, 'xl' => 3])->components([
             $fields[0]->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
                 if ($state && $get('until') && $state > $get('until')) {
                     $set('until', $state);
@@ -146,12 +152,13 @@ class Dashboard extends \Filament\Pages\Dashboard
                     $set('from', $state);
                 }
             }),
+            Actions::make($this->dashboardExportActions())->extraAttributes(['class' => 'eg-dashboard-export-actions', 'data-dashboard-export-exclude' => '']),
             Section::make(__('feedback.dashboard_filters'))
                 ->schema(array_slice($fields, 2))->columns(3)->collapsible()->collapsed()->columnSpanFull(),
         ]);
     }
 
-    protected function getHeaderActions(): array
+    protected function dashboardExportActions(): array
     {
         return [Action::make('exportPng')->label(__('feedback.export_dashboard_png'))->icon('heroicon-o-photo')
             ->visible(fn () => auth()->user()->can('report.export') && auth()->user()->can('feedback.read'))
@@ -169,7 +176,7 @@ class Dashboard extends \Filament\Pages\Dashboard
                 $job = $exports->create(auth()->user(), $this->dataFilters(), 'pdf');
 
                 return $exports->download(auth()->user(), $job);
-            }), Action::make('exports')->label(__('feedback.reports'))->url(Reports::getUrl())->visible(fn () => Reports::canAccess())];
+            })];
     }
 
     public function getWidgets(): array

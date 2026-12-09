@@ -30,7 +30,7 @@ class ListFeedback extends ListRecords
         parent::mount();
         $input = request()->query('filters');
         abort_unless($input === null || is_array($input), 422);
-        $this->filters = $input === null ? collect(ReportFilters::defaults())->except(['survey_version_id', 'question_id'])->all() : ReportFilters::validate($input);
+        $this->filters = $input === null ? collect(ReportFilters::defaults())->except(['survey_version_id', 'question_id'])->all() : ReportFilters::validate(collect($input)->except('question_id')->all());
         $search = request()->query('search', '');
         abort_unless(is_string($search) && mb_strlen($search) <= 100, 422);
         $this->tableSearch = $search;
@@ -66,14 +66,14 @@ class ListFeedback extends ListRecords
 
     public function advancedFiltersForm(Schema $schema): Schema
     {
-        return $schema->components(collect(FilterFields::make())->reject(fn ($field): bool => in_array($field->getName(), ['from', 'until', 'actor_user_id', 'source'], true))->all())
+        return $schema->components(collect(FilterFields::make())->reject(fn ($field): bool => in_array($field->getName(), ['from', 'until', 'actor_user_id', 'source', 'question_id'], true))->all())
             ->statePath('filters')->columns(['default' => 1, 'md' => 2, 'xl' => 4])->live();
     }
 
     public function dataFilters(): array
     {
         Access::check(auth()->user(), 'feedback.read');
-        $filters = array_replace($this->filters ?? [], ['source' => 'always_on']);
+        $filters = array_replace(collect($this->filters ?? [])->except('question_id')->all(), ['source' => 'always_on']);
         try {
             return ReportFilters::validate($filters);
         } catch (ValidationException $exception) {
