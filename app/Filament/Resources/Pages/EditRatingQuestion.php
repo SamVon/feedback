@@ -15,10 +15,11 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
-use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -98,17 +99,27 @@ class EditRatingQuestion extends Page
     {
         return $schema->components([
             TextInput::make('name')->label(__('feedback.name'))->required()->maxLength(200)
-                ->helperText(__('feedback.rating_survey_code_auto'))->visible(fn () => $this->versionId === null)->dehydratedWhenHidden(),
-            TextInput::make('label.en')->label(__('feedback.question').' · English')->required()->maxLength(30),
-            TextInput::make('label.lo')->label(__('feedback.question').' · ລາວ')->required()->maxLength(30),
-            Section::make(__('feedback.rating_options_settings'))->collapsed()->columnSpanFull()->schema([
+                ->visible(fn () => $this->versionId === null)->dehydratedWhenHidden()->columnSpanFull(),
+            self::countedInput('label.lo', __('feedback.question').' · ລາວ', 500),
+            self::countedInput('label.en', __('feedback.question').' · English', 500),
+            Grid::make(['default' => 1, 'md' => 3])->extraAttributes(['class' => 'eg-rating-toggle-group'])->schema([
                 Toggle::make('enabled')->label(__('feedback.question_enabled'))->default(true),
                 Toggle::make('required')->label(__('feedback.answer_required'))->default(true),
                 Toggle::make('rating_reasons_required')->label(__('feedback.reasons_required'))->default(false),
-                TextInput::make('max_choices')->label(__('feedback.max_selections'))->numeric()->integer()->minValue(1)->maxValue(50)->required()->helperText(__('feedback.selection_policy_hint')),
-                TextInput::make('max_length')->label(__('feedback.rating_comment_limit'))->numeric()->integer()->minValue(1)->maxValue(10000)->required(),
-            ])->columns(2),
-        ])->statePath('data')->columns(2);
+            ])->columnSpanFull(),
+            TextInput::make('max_choices')->label(__('feedback.max_selections'))->numeric()->integer()->minValue(1)->maxValue(50)->required(),
+            TextInput::make('max_length')->label(__('feedback.rating_comment_limit'))->numeric()->integer()->minValue(1)->maxValue(10000)->required(),
+        ])->statePath('data')->columns(['default' => 1, 'md' => 2]);
+    }
+
+    private static function countedInput(string $name, string $label, int $limit): TextInput
+    {
+        $counter = <<<'HTML'
+<span class="eg-question-char-count" x-data="{ count: 0 }" x-init="count = Array.from($el.closest('.fi-input-wrp')?.querySelector('input')?.value || '').length" x-on:input.window="if ($event.target === $el.closest('.fi-input-wrp')?.querySelector('input')) count = Array.from($event.target.value || '').length" x-text="count + '/%d'"></span>
+HTML;
+
+        return TextInput::make($name)->label($label)->required()->maxLength($limit)
+            ->suffix(new HtmlString(sprintf($counter, $limit)));
     }
 
     public function reasonForm(Schema $schema): Schema
@@ -116,8 +127,8 @@ class EditRatingQuestion extends Page
         return $schema->components([
             Repeater::make('items')->label(__('feedback.rating_answer_options'))->defaultItems(0)->maxItems(50)->reorderableWithButtons()->addActionLabel(__('feedback.add_reason'))->schema([
                 Hidden::make('code')->default(fn (): string => Str::random(12)),
-                TextInput::make('label.en')->label('English')->required()->maxLength(100),
-                TextInput::make('label.lo')->label('ລາວ')->required()->maxLength(100),
+                self::countedInput('label.en', 'English', 30),
+                self::countedInput('label.lo', 'ລາວ', 30),
             ])->columns(2),
         ])->statePath('reasonData');
     }
@@ -155,7 +166,7 @@ class EditRatingQuestion extends Page
         $this->authorizeEditor();
         abort_unless($this->editingScore === null, 409);
         $data = $this->questionForm->getState();
-        $reasonRules = ['reasons' => 'required|array:1,2,3,4,5', 'reasons.*' => 'present|array|max:50', 'reasons.*.*.code' => 'required|alpha_dash|max:50', 'reasons.*.*.label.en' => 'required|string|max:100', 'reasons.*.*.label.lo' => 'required|string|max:100'];
+        $reasonRules = ['reasons' => 'required|array:1,2,3,4,5', 'reasons.*' => 'present|array|max:50', 'reasons.*.*.code' => 'required|alpha_dash|max:50', 'reasons.*.*.label.en' => 'required|string|max:30', 'reasons.*.*.label.lo' => 'required|string|max:30'];
         foreach (range(1, 5) as $score) {
             $reasonRules['reasons.'.$score] = 'present|array|max:50|min:'.($data['rating_reasons_required'] ? 1 : 0);
         }

@@ -74,7 +74,7 @@ class OtherQuestionResource extends ReadOnlyResource
         $revision = [Hidden::make('revision')];
 
         return $table->modifyQueryUsing(fn (Builder $query) => $query->whereHas('version', fn (Builder $version) => $version->whereRaw('version = (select max(latest.version) from survey_versions as latest where latest.survey_id = survey_versions.survey_id)')))
-            ->heading(__('feedback.other_questions'))->description(__('feedback.other_question_scope'))->columns([
+            ->heading(__('feedback.other_questions'))->columns([
                 TextColumn::make('number')->label('#')->rowIndex(),
                 TextColumn::make('label')->label(__('feedback.question'))->state(fn ($record) => $record->label[app()->getLocale()] ?? $record->label['en'])->description(fn ($record) => $record->version->survey->name.' · v'.$record->version->version)->searchable(['label'])->wrap(),
                 TextColumn::make('answer_labels')->label(__('feedback.answers'))->state(fn ($record) => $record->options->map(fn ($option) => $option->label[app()->getLocale()] ?? $option->label['en'])->all())->listWithLineBreaks()->bulleted()->wrap()->placeholder('—'),

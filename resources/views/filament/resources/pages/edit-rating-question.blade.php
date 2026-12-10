@@ -7,7 +7,6 @@
             <form wire:submit="save">
                 <section class="eg-editor-card">
                     <h2 tabindex="-1">{{ __('feedback.rating_setup') }}</h2>
-                    <p class="eg-editor-hint">{{ __('feedback.rating_page_hint') }}</p>
                     @if (count($this->questionLinks) > 1)
                         <nav class="eg-editor-question-links" aria-label="{{ __('feedback.questions') }}">
                             @foreach ($this->questionLinks as $link)<a href="{{ $link['url'] }}">{{ $link['label'] }}</a>@endforeach

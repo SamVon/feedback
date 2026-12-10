@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\FeedbackCenter;
 use App\Filament\Pages\ManageStaffRoles;
+use App\Filament\Pages\Settings;
 use App\Filament\Resources\CustomerServiceResource;
 use App\Filament\Resources\UserResource;
 use App\Http\Middleware\StaffLocale;
@@ -52,6 +53,7 @@ class AdminPanelProvider extends PanelProvider
                         fn (NavigationItem $item): NavigationItem => $item->activeWhen(fn (): bool => ! original_request()->routeIs(
                             UserResource::getRouteBaseName().'.*',
                             CustomerServiceResource::getRouteBaseName().'.*',
+                            Settings::getRouteName(),
                             ManageStaffRoles::getRouteName(),
                             ...(Dashboard::canAccess() ? Dashboard::getNavigationItemActiveRoutePattern() : []),
                         )),
@@ -60,7 +62,12 @@ class AdminPanelProvider extends PanelProvider
                 ])
                 ->groups([
                     NavigationGroup::make()->label(fn () => __('feedback.nav_administration'))->collapsible(false)->items([
-                        ...(CustomerServiceResource::canViewAny() ? CustomerServiceResource::getNavigationItems() : []),
+                        ...(Settings::canAccess() ? array_map(
+                            fn (NavigationItem $item): NavigationItem => $item->activeWhen(fn (): bool => original_request()->routeIs(
+                                Settings::getRouteName(), CustomerServiceResource::getRouteBaseName().'.*',
+                            )),
+                            Settings::getNavigationItems(),
+                        ) : []),
                         ...(UserResource::canViewAny() ? array_map(
                             fn (NavigationItem $item): NavigationItem => $item->activeWhen(fn (): bool => original_request()->routeIs(
                                 UserResource::getRouteBaseName().'.*', ManageStaffRoles::getRouteName(),
@@ -75,6 +82,7 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('images/easygold-marketing-mark.svg'))
             ->renderHook('panels::head.end', fn () => view('filament.partials.theme'))
             ->renderHook('panels::sidebar.logo.after', fn () => view('filament.partials.sidebar-mark'))
+            ->renderHook('panels::sidebar.nav.start', fn () => view('filament.partials.sidebar-toggle'))
             ->renderHook('panels::topbar.end', fn () => view('filament.partials.account-bar'))
             ->colors([
                 'primary' => Color::hex('#073A4B'),

@@ -37,20 +37,20 @@
     <div class="eg-dashboard" data-dashboard-capture>
         <div class="eg-dashboard-top">
             <section class="eg-dashboard-overview">
-                {{ $this->filtersForm }}
-                <section class="eg-dashboard-card eg-dashboard-customer-total" aria-label="{{ __('feedback.customer_total_title') }}">
+                <div class="eg-dashboard-filter-panel">{{ $this->filtersForm }}</div>
+                <section class="eg-dashboard-customer-total" aria-label="{{ __('feedback.customer_total_title') }}">
                     <div class="eg-dashboard-customer-metrics">
-                        <article aria-labelledby="dashboard-customer-total-title">
+                        <article class="eg-dashboard-card" aria-labelledby="dashboard-customer-total-title">
                             <div class="eg-dashboard-card-heading"><h2 id="dashboard-customer-total-title">{{ __('feedback.customer_total_title') }}</h2><span class="eg-dashboard-icon"><x-filament::icon icon="heroicon-o-user-group" /></span></div>
                             <p class="eg-dashboard-number">{{ $customerTotal['total'] === null ? '—' : number_format($customerTotal['total']) }}</p>
                             <p class="eg-dashboard-muted">{{ __('feedback.customer_total_hint') }}</p>
                         </article>
-                        <article class="eg-dashboard-customer-answered" aria-labelledby="dashboard-customer-answered-title">
+                        <article class="eg-dashboard-card eg-dashboard-customer-answered" aria-labelledby="dashboard-customer-answered-title">
                             <div class="eg-dashboard-card-heading"><h2 id="dashboard-customer-answered-title">{{ __('feedback.customer_answered_title') }}</h2><span class="eg-dashboard-icon"><x-filament::icon icon="heroicon-o-chat-bubble-left-right" /></span></div>
                             <p class="eg-dashboard-number">{{ number_format($customerTotal['answered']) }}</p>
                             <p class="eg-dashboard-muted">{{ __('feedback.customer_answered_hint') }}</p>
                         </article>
-                        <article class="eg-dashboard-customer-unanswered" aria-labelledby="dashboard-customer-unanswered-title">
+                        <article class="eg-dashboard-card eg-dashboard-customer-unanswered" aria-labelledby="dashboard-customer-unanswered-title">
                             <div class="eg-dashboard-card-heading"><h2 id="dashboard-customer-unanswered-title">{{ __('feedback.customer_unanswered_title') }}</h2><span class="eg-dashboard-icon"><x-filament::icon icon="heroicon-o-clock" /></span></div>
                             <p class="eg-dashboard-number">{{ $customerTotal['unanswered'] === null ? '—' : number_format($customerTotal['unanswered']) }}</p>
                             <p class="eg-dashboard-muted">{{ __('feedback.customer_unanswered_estimate_hint') }}</p>

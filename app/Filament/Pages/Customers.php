@@ -145,7 +145,7 @@ class Customers extends Page implements HasTable
             TextColumn::make('display_name')->label(__('feedback.name'))->placeholder('—')
                 ->visible(fn (): bool => auth()->user()->can('customer_identity.read')),
             TextColumn::make('contact_phone')->label(__('feedback.customer_phone'))->state(fn (CohortMember $record): ?string => $record->phone)->placeholder('—')
-                ->visible(fn (): bool => auth()->user()->can('customer_identity.read')),
+                ->visible(fn (): bool => ! ($this instanceof FeedbackReports) && auth()->user()->can('customer_identity.read')),
             TextColumn::make('transaction_type')->label(__('feedback.transaction_type'))
                 ->state(fn (CohortMember $record): ?string => ($type = $record->latestFilteredResponse?->context?->transaction_type)
                     ? __('feedback.rules_transaction_names')[$type] ?? $type : null)

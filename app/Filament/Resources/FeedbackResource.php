@@ -40,8 +40,6 @@ class FeedbackResource extends ReadOnlyResource
             TextColumn::make('actor_user_id')->label(__('feedback.customer_user_id'))->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('customer_name')->label(__('feedback.history_customer_name'))->placeholder('—')->limit(24)
                 ->visible(fn (): bool => auth()->user()->can('customer_identity.read')),
-            TextColumn::make('customer_phone')->label(__('feedback.customer_phone'))->placeholder('—')
-                ->visible(fn (): bool => auth()->user()->can('customer_identity.read')),
             ViewColumn::make('question')->label(__('feedback.question'))->view('filament.partials.feedback-history-question'),
             ViewColumn::make('rating')->label(__('feedback.history_satisfaction'))->view('filament.partials.customer-rating'),
             ViewColumn::make('selected_answers')->label(__('feedback.answers'))->view('filament.partials.feedback-history-answers'),

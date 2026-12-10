@@ -11,9 +11,10 @@ use App\Filament\Support\FilterFields;
 use App\Filament\Widgets\Trend;
 use App\Models\Question;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
 use Filament\Schemas\Components\Actions;
-use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -153,8 +154,12 @@ class Dashboard extends \Filament\Pages\Dashboard
                 }
             }),
             Actions::make($this->dashboardExportActions())->extraAttributes(['class' => 'eg-dashboard-export-actions', 'data-dashboard-export-exclude' => '']),
-            Section::make(__('feedback.dashboard_filters'))
-                ->schema([$fields[2], $fields[3], $fields[4], $fields[7], $fields[8]])->columns(3)->collapsible()->collapsed()->columnSpanFull(),
+            Grid::make(['default' => 1, 'md' => 2, 'xl' => 5])
+                ->schema([
+                    $fields[2], $fields[3], $fields[4]->helperText(null), $fields[7],
+                    Select::make('transaction_type')->label(__('feedback.transaction_type'))
+                        ->placeholder(__('feedback.filter_all'))->options(__('feedback.rules_transaction_names')),
+                ])->columnSpanFull(),
         ]);
     }
 

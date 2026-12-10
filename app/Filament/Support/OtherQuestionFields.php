@@ -24,7 +24,7 @@ final class OtherQuestionFields
     public static function make(bool $creating = false): array
     {
         $questionLimit = $creating ? 100 : 500;
-        $answerLimit = $creating ? 100 : 200;
+        $answerLimit = 30;
 
         return [
             Hidden::make('question.code')->default(fn () => 'q_'.Str::random(12)),
@@ -70,13 +70,13 @@ final class OtherQuestionFields
 
     private static function countedInput(string $name, string $label, int $limit): TextInput
     {
+        $counter = <<<'HTML'
+<span class="eg-question-char-count" x-data="{ count: 0 }" x-init="count = Array.from($el.closest('.fi-input-wrp')?.querySelector('input')?.value || '').length" x-on:input.window="if ($event.target === $el.closest('.fi-input-wrp')?.querySelector('input')) count = Array.from($event.target.value || '').length" x-text="count + '/%d'"></span>
+HTML;
+
         return TextInput::make($name)->label($label)->required()->maxLength($limit)
-            ->extraFieldWrapperAttributes(fn (TextInput $component): array => [
-                'class' => 'eg-other-question-counted',
-                'x-data' => '{ characterCount: '.(is_string($component->getState()) ? mb_strlen($component->getState()) : 0).' }',
-                'x-on:input' => 'characterCount = Array.from($event.target.value || "").length',
-            ])
-            ->suffix(new HtmlString('<span class="eg-question-char-count" x-text="characterCount + \'/'.$limit.'\'">0/'.$limit.'</span>'));
+            ->extraFieldWrapperAttributes(['class' => 'eg-other-question-counted'])
+            ->suffix(new HtmlString(sprintf($counter, $limit)));
     }
 
     private static function languagePair(string $path, string $label, int $limit, string $placeholder): Group

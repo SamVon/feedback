@@ -59,6 +59,7 @@ class RatingQuestionResource extends SurveyResource
     public static function table(Table $table): Table
     {
         $columns = [
+            TextColumn::make('number')->label('#')->rowIndex(),
             TextColumn::make('survey.name')->label(__('feedback.survey'))->searchable()
                 ->extraHeaderAttributes(['class' => 'eg-rating-survey-column'])->extraCellAttributes(['class' => 'eg-rating-survey-column'])->wrap(),
             TextColumn::make('rating_questions')->label(__('feedback.question'))->state(fn ($record) => $record->questions->where('type', 'rating')->map(fn ($question) => $question->label[app()->getLocale()] ?? $question->label['en'])->all())->listWithLineBreaks()->wrap()
@@ -97,7 +98,8 @@ class RatingQuestionResource extends SurveyResource
         }
 
         return $table->recordActions([
-            ...array_values(array_filter($table->getRecordActions(), fn (Action $action): bool => ! in_array($action->getName(), ['editDraft', 'newVersion'], true))),
+            ...array_values(array_filter($table->getRecordActions(), fn (Action $action): bool => $action->getName() === 'publish')),
+            ...array_values(array_filter($table->getRecordActions(), fn (Action $action): bool => $action->getName() === 'preview')),
             Action::make('viewRating')->label(__('feedback.details'))->icon('heroicon-o-eye')
                 ->extraModalWindowAttributes(['class' => 'eg-rating-question-modal'])
                 ->authorize(fn (): bool => auth()->user()?->can('survey.read') ?? false)
@@ -119,7 +121,7 @@ class RatingQuestionResource extends SurveyResource
         ], layout: FiltersLayout::AboveContent)->filtersFormColumns(1)
             ->filtersResetActionPosition(FiltersResetActionPosition::Footer)
             ->filtersApplyAction(fn (Action $action): Action => $action->label(__('feedback.question_apply_filters'))->icon('heroicon-o-magnifying-glass'))
-            ->filtersResetAction(fn (Action $action): Action => $action->label(__('feedback.question_reset_filters'))->icon('heroicon-o-arrow-path')->color('gray')->outlined()->button())
+            ->filtersResetAction(fn (Action $action): Action => $action->hidden())
             ->extraAttributes(['class' => 'eg-rating-questions-table']);
     }
 

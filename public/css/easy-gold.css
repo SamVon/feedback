@@ -993,3 +993,52 @@
 /* Keep publish actions easy to find across management tables. */
 .fi-body .eg-publish-action { min-height: 36px; padding-inline: 14px; border-radius: 8px; font-weight: 600; white-space: nowrap; }
 .fi-body .eg-publish-action .fi-icon { width: 18px; height: 18px; }
+
+@media (min-width: 1024px) and (hover: hover) {
+    .fi-topbar-open-collapse-sidebar-btn, .fi-topbar-close-collapse-sidebar-btn { display: none !important; }
+}
+
+/* Match the text size in the two feedback history tables. */
+:is(.eg-feedback-history-page .eg-feedback-sheet, .eg-feedback-report-table) .fi-ta-table :is(th, td, .fi-ta-header-cell-label, .fi-ta-text, .fi-ta-text-item, .fi-ac-link, .eg-feedback-question-cell, .eg-feedback-answer-cell, .eg-feedback-comment-cell, .eg-customer-feedback-cell, .eg-customer-answer-time) {
+    font-size: 14px !important;
+}
+
+/* Rating question editor: group related settings and keep fields readable. */
+.eg-rating-editor .eg-editor-card:first-of-type { width: 100%; }
+.eg-rating-editor .eg-editor-card:first-of-type > .fi-sc { gap: 22px 24px; }
+.eg-rating-editor .eg-rating-toggle-group { padding: 18px; background: #f5f9fa; border: 1px solid #dbe9eb; border-radius: 10px; }
+.eg-rating-editor .eg-rating-toggle-group > .fi-sc { gap: 18px 24px; align-items: center; }
+.eg-rating-editor .eg-rating-toggle-group .fi-fo-field-label-content { line-height: 1.5; }
+.eg-rating-editor .eg-editor-card .fi-input-wrp { min-width: 0; }
+@media (max-width: 767px) {
+    .eg-rating-editor .eg-rating-toggle-group { padding: 14px; }
+    .eg-rating-editor .eg-editor-card:first-of-type > .fi-sc { gap: 18px; }
+}
+
+/* Separate customer metrics into individual cards. */
+.eg-dashboard-customer-metrics > article + article { border: 1px solid #dfe5ea; padding: 24px; }
+.eg-dashboard-customer-total-status:not(:empty) { border: 0; margin-top: 10px; padding: 0 4px; }
+@media (max-width: 1024px) { .eg-dashboard-customer-metrics > article + article { border: 1px solid #dfe5ea; padding: 24px; } }
+
+.eg-rating-editor, .eg-rating-editor .eg-editor-card, .eg-rating-editor .fi-sc-component { min-width: 0; }
+.eg-rating-editor .fi-input-wrp-input { min-width: 0; }
+.eg-rating-editor .eg-question-char-count { white-space: nowrap; }
+@media (max-width: 640px) { .eg-rating-editor .eg-editor-card { padding: 16px; } .eg-rating-editor .eg-editor-footer { flex-wrap: wrap; } }
+
+/* Keep dashboard filters and cards on the page without an enclosing card. */
+.eg-dashboard .eg-dashboard-overview { background: transparent !important; border: 0; border-radius: 0; padding: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.eg-dashboard-filter-panel { min-width: 0; padding: 20px 24px; background: #ffffffd9; border: 1px solid #dfe9eb; border-radius: 0 0 16px 16px; }
+@media (max-width: 640px) { .eg-dashboard-filter-panel { padding: 16px; } }
+
+.eg-dashboard-filter-panel .eg-dashboard-export-actions { height: auto; }
+.eg-dashboard-filter-panel .eg-dashboard-export-actions .fi-ac { justify-content: center; }
+
+@media (min-width: 1280px) {
+    .eg-dashboard-filter-panel .fi-sc-component:has(> .eg-dashboard-export-actions) { align-self: end; }
+    .eg-dashboard-filter-panel .eg-dashboard-export-actions { min-height: 44px; justify-content: center; }
+}
+
+@media (min-width: 1280px) {
+    .eg-dashboard-filter-panel .eg-dashboard-export-actions { height: 100%; padding-top: 22px; justify-content: flex-end; }
+    .eg-dashboard-filter-panel .eg-dashboard-export-actions .fi-ac { justify-content: flex-start; align-items: center; }
+}
