@@ -52,7 +52,7 @@ class CustomerServiceResource extends RuleResource
             ])->recordActions([
                 static::editorAction('newVersion', false),
                 static::editorAction('editDraft', true),
-                Action::make('publish')->label(__('feedback.publish'))->icon('heroicon-o-check-circle')
+                Action::make('publish')->label(__('feedback.publish'))->button()->color('primary')->extraAttributes(['class' => 'eg-publish-action'])->icon('heroicon-o-cloud-arrow-up')
                     ->authorize(fn (): bool => auth()->user()->can('rules.read') && auth()->user()->can('changes.publish'))
                     ->visible(fn (RuleVersion $record): bool => in_array($record->status, ['draft', 'submitted', 'approved'], true))
                     ->fillForm(fn (RuleVersion $record): array => ['revision' => $record->revision])

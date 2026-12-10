@@ -36,7 +36,16 @@ final class OtherQuestions
             }
             $data['questions'] = array_values($data['questions']);
 
-            return app(Changes::class)->surveyDraft($user, $data, $version->status === 'draft' ? $version->id : null, $revision);
+            $draft = app(Changes::class)->surveyDraft($user, $data, $version->status === 'draft' ? $version->id : null, $revision);
+            if ($questionId !== null && ! $remove && (bool) $existing->enabled !== (bool) ($question['enabled'] ?? true)) {
+                if ($question['enabled'] ?? true) {
+                    DB::table('question_closure_events')->where('survey_version_id', $draft->id)->where('question_code', $existing->code)->whereNull('effective_at')->whereNull('cancelled_at')->update(['cancelled_at' => now()]);
+                } else {
+                    DB::table('question_closure_events')->insert(['survey_id' => $draft->survey_id, 'survey_version_id' => $draft->id, 'question_code' => $existing->code, 'requested_by' => $user->id, 'requested_at' => now()]);
+                }
+            }
+
+            return $draft;
         }, 5);
     }
 }

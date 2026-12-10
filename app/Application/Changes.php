@@ -204,6 +204,21 @@ final class Changes
                     $newer->where('survey_id', $version->survey_id);
                 } abort_if($newer->exists(), 409, 'A newer version is already published.');
             }
+            if ($action === 'publish' && $type === 'survey') {
+                $previous = SurveyVersion::where('survey_id', $version->survey_id)->where('status', 'published')->orderByDesc('version')->first();
+                $previousQuestions = $previous?->questions->keyBy('code') ?? collect();
+                foreach ($version->questions->whereIn('type', ['choice', 'text']) as $question) {
+                    if ($question->enabled || ! ($previousQuestions->get($question->code)?->enabled ?? false)) {
+                        continue;
+                    }
+                    $event = DB::table('question_closure_events')->where('survey_version_id', $version->id)->where('question_code', $question->code)->whereNull('effective_at')->whereNull('cancelled_at')->orderByDesc('id')->first();
+                    if ($event) {
+                        DB::table('question_closure_events')->where('id', $event->id)->update(['published_by' => $user->id, 'effective_at' => $updates['published_at']]);
+                    } else {
+                        DB::table('question_closure_events')->insert(['survey_id' => $version->survey_id, 'survey_version_id' => $version->id, 'question_code' => $question->code, 'published_by' => $user->id, 'effective_at' => $updates['published_at']]);
+                    }
+                }
+            }
             $version->update($updates);
             Audit::record((string) $user->id, $type.'.'.$action, $type, $id, ['revision' => $revision, 'before' => $expected, 'after' => $status, 'reason' => $reason]);
         }, 5);

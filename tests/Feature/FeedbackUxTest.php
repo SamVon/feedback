@@ -565,12 +565,11 @@ class FeedbackUxTest extends TestCase
         $this->send($payload, 'before-disable')->assertCreated();
         $this->actingAs($staff);
         Livewire::test(ListOtherQuestions::class)->assertCanSeeTableRecords([$comment])->assertCanNotSeeTableRecords([$version->questions->firstWhere('type', 'rating')])->callTableAction('toggleEnabled', $comment, data: ['revision' => 1])->assertHasNoActionErrors();
-        $draft = SurveyVersion::where('status', 'draft')->firstOrFail();
+        $draft = SurveyVersion::where('status', 'published')->orderByDesc('version')->firstOrFail();
         $this->assertFalse($draft->questions->firstWhere('code', 'comment')->enabled);
         $this->assertTrue($comment->fresh()->enabled);
         $this->assertSame('Rating', $draft->questions->firstWhere('type', 'rating')->label['en']);
-        $this->getJson('/internal/v1/feedback/config?survey_code=ux&source=always_on')->assertJsonCount(2, 'app_config.questions');
-        $this->publish($staff, 'survey', $draft);
+        $this->assertDatabaseHas('question_closure_events', ['survey_version_id' => $draft->id, 'question_code' => 'comment', 'requested_by' => $staff->id, 'published_by' => $staff->id, 'effective_at' => $draft->fresh()->published_at->format('Y-m-d H:i:s')]);
         $this->getJson('/internal/v1/feedback/config?survey_code=ux&source=always_on')->assertJsonCount(1, 'app_config.questions');
         $disabled = $draft->questions->firstWhere('code', 'comment');
         Livewire::test(ListOtherQuestions::class)->callTableAction('toggleEnabled', $disabled, data: ['revision' => 1])->assertHasNoActionErrors();

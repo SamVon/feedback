@@ -86,7 +86,7 @@ class Dashboard extends \Filament\Pages\Dashboard
 
     public function dataFilters(): array
     {
-        return ['exclude_demo' => true, 'default_rating_question' => true] + ($this->filters ?? []);
+        return ['exclude_demo' => true, 'default_rating_question' => true] + array_diff_key($this->filters ?? [], array_flip(['source', 'actor_user_id', 'app_version', 'os']));
     }
 
     #[Unexposed]
@@ -154,7 +154,7 @@ class Dashboard extends \Filament\Pages\Dashboard
             }),
             Actions::make($this->dashboardExportActions())->extraAttributes(['class' => 'eg-dashboard-export-actions', 'data-dashboard-export-exclude' => '']),
             Section::make(__('feedback.dashboard_filters'))
-                ->schema(array_slice($fields, 2))->columns(3)->collapsible()->collapsed()->columnSpanFull(),
+                ->schema([$fields[2], $fields[3], $fields[4], $fields[7], $fields[8]])->columns(3)->collapsible()->collapsed()->columnSpanFull(),
         ]);
     }
 

@@ -81,6 +81,7 @@ class RatingQuestionResource extends SurveyResource
 
         $table = parent::table($table);
         foreach ($table->getRecordActions() as $action) {
+            $action->extraModalWindowAttributes(['class' => 'eg-rating-question-modal']);
             if ($action->getName() === 'preview') {
                 $action->visible(fn (SurveyVersion $record): bool => self::canShowQuestionActions($record))
                     ->modalContent(function (SurveyVersion $record) {
@@ -98,6 +99,7 @@ class RatingQuestionResource extends SurveyResource
         return $table->recordActions([
             ...array_values(array_filter($table->getRecordActions(), fn (Action $action): bool => ! in_array($action->getName(), ['editDraft', 'newVersion'], true))),
             Action::make('viewRating')->label(__('feedback.details'))->icon('heroicon-o-eye')
+                ->extraModalWindowAttributes(['class' => 'eg-rating-question-modal'])
                 ->authorize(fn (): bool => auth()->user()?->can('survey.read') ?? false)
                 ->visible(fn (SurveyVersion $record): bool => self::canShowQuestionActions($record))
                 ->modalContent(fn (SurveyVersion $record) => view('filament.partials.rating-question-details', [

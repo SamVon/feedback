@@ -43,12 +43,12 @@ class FeedbackHistoryLayoutTest extends FeedbackTest
         $points = $readData->invoke($chart->instance())['datasets'][0]['data'];
         $this->assertEquals([null, 5, null, 3.5, null], array_column($points, 'y'));
 
-        $filters['source'] = 'auto_prompt';
+        $filters['rating'] = 5;
         $page->set('filters', $filters);
-        $this->assertSame(1, $page->instance()->summary()['rating_count']);
+        $this->assertSame(2, $page->instance()->summary()['rating_count']);
         $chart = Livewire::test(Trend::class, ['pageFilters' => $page->instance()->dataFilters()]);
         $points = $readData->invoke($chart->instance())['datasets'][0]['data'];
-        $this->assertEquals([5], array_values(array_filter(array_column($points, 'y'), fn ($value) => $value !== null)));
+        $this->assertEquals([5, 5], array_values(array_filter(array_column($points, 'y'), fn ($value) => $value !== null)));
 
         $filters['from'] = '2026-11-04';
         $page->set('filters', $filters);

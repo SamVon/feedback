@@ -162,7 +162,7 @@ class RuleResource extends ReadOnlyResource
                     ->visible(fn (RuleVersion $record): bool => $record->status === 'draft'),
                 RuleEditorAction::make('newVersion')->label(__('feedback.new_version'))
                     ->visible(fn (RuleVersion $record): bool => $record->status !== 'draft'),
-                Action::make('publish')->label(__('feedback.publish'))
+                Action::make('publish')->label(__('feedback.publish'))->button()->color('primary')->icon('heroicon-o-cloud-arrow-up')->extraAttributes(['class' => 'eg-publish-action'])
                     ->visible(fn (RuleVersion $record): bool => in_array($record->status, ['draft', 'submitted', 'approved'], true) && auth()->user()->can('changes.publish'))
                     ->fillForm(fn (RuleVersion $record): array => ['revision' => $record->revision])
                     ->schema([Hidden::make('revision')])->requiresConfirmation()
