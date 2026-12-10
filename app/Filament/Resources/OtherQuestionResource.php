@@ -73,39 +73,36 @@ class OtherQuestionResource extends ReadOnlyResource
         $editable = fn () => auth()->user()->can('survey.edit');
         $revision = [Hidden::make('revision')];
 
-        return $table->heading(__('feedback.other_questions'))->description(__('feedback.other_question_scope'))->columns([
-            TextColumn::make('number')->label('#')->rowIndex(),
-            TextColumn::make('label')->label(__('feedback.question'))->state(fn ($record) => $record->label[app()->getLocale()] ?? $record->label['en'])->description(fn ($record) => $record->version->survey->name.' · v'.$record->version->version)->searchable(['label'])->wrap(),
-            TextColumn::make('answer_labels')->label(__('feedback.answers'))->state(fn ($record) => $record->options->map(fn ($option) => $option->label[app()->getLocale()] ?? $option->label['en'])->all())->listWithLineBreaks()->bulleted()->wrap()->placeholder('—'),
-            TextColumn::make('enabled')->label(__('feedback.question_status'))->formatStateUsing(fn ($state, Question $record) => ! $state && ! $record->version->published_at ? __('feedback.question_close_pending') : ($state ? __('feedback.popup_yes') : __('feedback.popup_no')))->badge()->color(fn ($state, Question $record) => ! $state && ! $record->version->published_at ? 'warning' : ($state ? 'success' : 'danger')),
-            TextColumn::make('opened_at')->label(__('feedback.question_opened_at'))->state(fn ($record) => $record->enabled ? $record->version->published_at : null)->dateTime('d/m/Y H:i', 'Asia/Vientiane')->placeholder('—'),
-            TextColumn::make('closure_requested_at')->label(__('feedback.question_close_requested_at'))->state(fn (Question $record) => ! $record->enabled ? $record->closure_requested_at : null)->dateTime('d/m/Y H:i', 'Asia/Vientiane')->description(fn (Question $record) => ! $record->enabled ? $record->closure_requester_name : null)->placeholder('—'),
-            TextColumn::make('version.lastEdit.staff.name')->label(__('feedback.operator'))->placeholder('—'),
-            TextColumn::make('version.status')->label(__('feedback.version_status'))->formatStateUsing(fn (string $state): string => OtherQuestionFields::versionStatusLabel($state))->badge(),
-        ])->defaultSort(fn (Builder $query) => $query->orderByDesc('survey_version_id')->orderBy('position'))->filters([
-            SelectFilter::make('enabled')->label(__('feedback.question_status'))->placeholder(__('feedback.question_all_statuses'))
-                ->options([1 => __('feedback.popup_yes'), 0 => __('feedback.popup_no')])->columnSpan(1),
-            Filter::make('history_dates')->schema([
-                FilterFields::dateTime('from', __('feedback.question_created_from')),
-                FilterFields::dateTime('until', __('feedback.question_created_until')),
-            ])->columns(['default' => 1, 'sm' => 2])->columnSpan(['default' => 1, 'md' => 2])->indicateUsing(function (array $data): array {
-                $indicators = [];
-                foreach (['from' => 'question_created_from', 'until' => 'question_created_until'] as $field => $label) {
-                    if (filled($data[$field] ?? null)) {
-                        $indicators[] = Indicator::make(__('feedback.'.$label).': '.CarbonImmutable::parse(ReportFilters::dateInput($data[$field], $field === 'until'), 'Asia/Vientiane')->format('d/m/Y H:i'))->removeField($field);
+        return $table->modifyQueryUsing(fn (Builder $query) => $query->whereHas('version', fn (Builder $version) => $version->whereRaw('version = (select max(latest.version) from survey_versions as latest where latest.survey_id = survey_versions.survey_id)')))
+            ->heading(__('feedback.other_questions'))->description(__('feedback.other_question_scope'))->columns([
+                TextColumn::make('number')->label('#')->rowIndex(),
+                TextColumn::make('label')->label(__('feedback.question'))->state(fn ($record) => $record->label[app()->getLocale()] ?? $record->label['en'])->description(fn ($record) => $record->version->survey->name.' · v'.$record->version->version)->searchable(['label'])->wrap(),
+                TextColumn::make('answer_labels')->label(__('feedback.answers'))->state(fn ($record) => $record->options->map(fn ($option) => $option->label[app()->getLocale()] ?? $option->label['en'])->all())->listWithLineBreaks()->bulleted()->wrap()->placeholder('—'),
+                TextColumn::make('enabled')->label(__('feedback.question_status'))->formatStateUsing(fn ($state, Question $record) => ! $state && ! $record->version->published_at ? __('feedback.question_close_pending') : ($state ? __('feedback.popup_yes') : __('feedback.popup_no')))->badge()->color(fn ($state, Question $record) => ! $state && ! $record->version->published_at ? 'warning' : ($state ? 'success' : 'danger')),
+                TextColumn::make('opened_at')->label(__('feedback.question_opened_at'))->state(fn ($record) => $record->enabled ? $record->version->published_at : null)->dateTime('d/m/Y H:i', 'Asia/Vientiane')->placeholder('—'),
+                TextColumn::make('closure_requested_at')->label(__('feedback.question_close_requested_at'))->state(fn (Question $record) => ! $record->enabled ? $record->closure_requested_at : null)->dateTime('d/m/Y H:i', 'Asia/Vientiane')->description(fn (Question $record) => ! $record->enabled ? $record->closure_requester_name : null)->placeholder('—'),
+                TextColumn::make('version.lastEdit.staff.name')->label(__('feedback.operator'))->placeholder('—'),
+                TextColumn::make('version.status')->label(__('feedback.version_status'))->formatStateUsing(fn (string $state): string => OtherQuestionFields::versionStatusLabel($state))->badge(),
+            ])->defaultSort(fn (Builder $query) => $query->orderByDesc('survey_version_id')->orderBy('position'))->filters([
+                SelectFilter::make('enabled')->label(__('feedback.question_status'))->placeholder(__('feedback.question_all_statuses'))
+                    ->options([1 => __('feedback.popup_yes'), 0 => __('feedback.popup_no')])->columnSpan(1),
+                Filter::make('history_dates')->schema([
+                    FilterFields::dateTime('from', __('feedback.question_created_from')),
+                    FilterFields::dateTime('until', __('feedback.question_created_until')),
+                ])->columns(['default' => 1, 'sm' => 2])->columnSpan(['default' => 1, 'md' => 2])->indicateUsing(function (array $data): array {
+                    $indicators = [];
+                    foreach (['from' => 'question_created_from', 'until' => 'question_created_until'] as $field => $label) {
+                        if (filled($data[$field] ?? null)) {
+                            $indicators[] = Indicator::make(__('feedback.'.$label).': '.CarbonImmutable::parse(ReportFilters::dateInput($data[$field], $field === 'until'), 'Asia/Vientiane')->format('d/m/Y H:i'))->removeField($field);
+                        }
                     }
-                }
 
-                return $indicators;
-            })->query(fn (Builder $query, array $data) => $query->whereHas('version', fn (Builder $version) => ReportFilters::applyDateRange($version, $data, 'created_at'))),
-            Filter::make('latest')->label(__('feedback.latest_versions'))->toggle()->default()->columnSpanFull()
-                ->modifyFormFieldUsing(fn ($field) => $field->helperText(__('feedback.question_latest_hint'))->extraFieldWrapperAttributes(['class' => 'eg-question-latest-filter']))
-                ->query(fn (Builder $query) => $query->whereHas('version', fn (Builder $version) => $version->whereRaw('version = (select max(latest.version) from survey_versions as latest where latest.survey_id = survey_versions.survey_id)'))),
-        ], layout: FiltersLayout::AboveContent)->filtersFormColumns(['default' => 1, 'md' => 4])
+                    return $indicators;
+                })->query(fn (Builder $query, array $data) => $query->whereHas('version', fn (Builder $version) => ReportFilters::applyDateRange($version, $data, 'created_at'))),
+            ], layout: FiltersLayout::AboveContent)->filtersFormColumns(['default' => 1, 'md' => 4])
             ->filtersFormSchema(fn (array $filters): array => [
                 $filters['enabled'], $filters['history_dates'],
                 View::make('filament.partials.other-question-search'),
-                $filters['latest'],
             ])
             ->filtersResetActionPosition(FiltersResetActionPosition::Footer)
             ->filtersApplyAction(fn (Action $action): Action => $action->label(__('feedback.question_apply_filters'))->icon('heroicon-o-magnifying-glass'))

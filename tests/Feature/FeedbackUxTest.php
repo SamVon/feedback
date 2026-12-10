@@ -274,19 +274,17 @@ class FeedbackUxTest extends TestCase
         $newComment = $draft->questions()->where('code', 'comment')->firstOrFail();
         $this->actingAs($staff);
         $page = Livewire::test(ListOtherQuestions::class)->assertCanSeeTableRecords([$newComment])->assertCanNotSeeTableRecords([$comment]);
-        $page->filterTable('latest', false)->assertCanSeeTableRecords([$comment, $newComment])
-            ->filterTable('enabled', 0)->assertCanSeeTableRecords([$newComment])->assertCanNotSeeTableRecords([$comment]);
+        $page->filterTable('enabled', 0)->assertCanSeeTableRecords([$newComment])->assertCanNotSeeTableRecords([$comment]);
         $page->call('resetTableFiltersForm')->assertCanSeeTableRecords([$newComment])->assertCanNotSeeTableRecords([$comment]);
-        $this->assertTrue($page->get('tableFilters')['latest']['isActive']);
-        $page->filterTable('latest', false)->filterTable('history_dates', [
+        $page->filterTable('history_dates', [
             'from' => $version->created_at->setTimezone('Asia/Vientiane')->toDateString(),
             'until' => $version->created_at->setTimezone('Asia/Vientiane')->toDateString(),
-        ])->assertCanSeeTableRecords([$comment])->assertCanNotSeeTableRecords([$newComment]);
+        ])->assertCanNotSeeTableRecords([$comment, $newComment]);
         $page->set('tableDeferredFilters.history_dates.from', '2026-11-30')->set('tableDeferredFilters.history_dates.until', '2026-11-01')
             ->call('applyTableFilters')->assertHasErrors('tableDeferredFilters.history_dates.until');
-        $page->call('resetTableFiltersForm')->assertHasNoErrors()->assertCanSeeTableRecords([$newComment]);
+        Livewire::test(ListOtherQuestions::class)->assertCanSeeTableRecords([$newComment]);
         $this->withSession(['feedback_locale' => 'lo'])->get('/admin/other-questions')->assertOk()
-            ->assertSee('ກັ່ນຕອງຂໍ້ມູນ')->assertSee(__('feedback.question_apply_filters', [], 'lo'))
+            ->assertDontSee(__('feedback.latest_versions', [], 'lo'))->assertSee(__('feedback.question_apply_filters', [], 'lo'))
             ->assertSee(__('feedback.question_all_statuses', [], 'lo'));
     }
 

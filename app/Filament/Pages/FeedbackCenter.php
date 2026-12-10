@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Resources\AuditResource;
-use App\Filament\Resources\CustomerServiceResource;
 use App\Filament\Resources\FeedbackResource;
 use App\Filament\Resources\OtherQuestionResource;
 use App\Filament\Resources\RatingQuestionResource;
@@ -46,7 +45,6 @@ class FeedbackCenter extends Page
             [RatingQuestionResource::canViewAny(), 'rating_questions', 'heroicon-s-star', RatingQuestionResource::getUrl()],
             [OtherQuestionResource::canViewAny(), 'other_questions', 'heroicon-s-question-mark-circle', OtherQuestionResource::getUrl()],
             [RuleResource::canViewAny(), 'manage_rules', 'heroicon-s-cog', RuleResource::getUrl()],
-            [CustomerServiceResource::canViewAny(), 'customer_service', 'heroicon-o-chat-bubble-left-right', CustomerServiceResource::getUrl()],
             [AuditResource::canViewAny(), 'audit', 'heroicon-o-shield-check', AuditResource::getUrl()],
         ];
 

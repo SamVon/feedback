@@ -147,6 +147,19 @@ class RatingReasonsTest extends TestCase
         $this->assertSame(4, $version->questions->first()->max_choices);
     }
 
+    public function test_rating_question_labels_are_limited_to_30_characters(): void
+    {
+        $this->actingAs($this->staff);
+        Livewire::test(EditRatingQuestion::class)
+            ->set('data.name', 'Survey')
+            ->set('data.label.en', str_repeat('a', 31))
+            ->set('data.label.lo', str_repeat('b', 31))
+            ->call('save')->assertHasErrors(['data.label.en', 'data.label.lo'])
+            ->set('data.label.en', str_repeat('a', 30))
+            ->set('data.label.lo', str_repeat('b', 30))
+            ->call('save')->assertHasNoErrors();
+    }
+
     public function test_full_page_creation_has_fixed_five_levels_and_saves_edited_options(): void
     {
         $this->actingAs($this->staff);

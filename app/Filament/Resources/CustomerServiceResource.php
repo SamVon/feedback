@@ -26,7 +26,12 @@ class CustomerServiceResource extends RuleResource
 
     protected static ?int $navigationSort = 6;
 
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-s-cog-6-tooth';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('feedback.settings');
+    }
 
     public static function getNavigationGroup(): ?string
     {

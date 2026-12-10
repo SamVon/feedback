@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\FeedbackCenter;
 use App\Filament\Pages\ManageStaffRoles;
+use App\Filament\Resources\CustomerServiceResource;
 use App\Filament\Resources\UserResource;
 use App\Http\Middleware\StaffLocale;
 use Filament\Enums\ThemeMode;
@@ -50,6 +51,7 @@ class AdminPanelProvider extends PanelProvider
                     ...array_map(
                         fn (NavigationItem $item): NavigationItem => $item->activeWhen(fn (): bool => ! original_request()->routeIs(
                             UserResource::getRouteBaseName().'.*',
+                            CustomerServiceResource::getRouteBaseName().'.*',
                             ManageStaffRoles::getRouteName(),
                             ...(Dashboard::canAccess() ? Dashboard::getNavigationItemActiveRoutePattern() : []),
                         )),
@@ -58,6 +60,7 @@ class AdminPanelProvider extends PanelProvider
                 ])
                 ->groups([
                     NavigationGroup::make()->label(fn () => __('feedback.nav_administration'))->collapsible(false)->items([
+                        ...(CustomerServiceResource::canViewAny() ? CustomerServiceResource::getNavigationItems() : []),
                         ...(UserResource::canViewAny() ? array_map(
                             fn (NavigationItem $item): NavigationItem => $item->activeWhen(fn (): bool => original_request()->routeIs(
                                 UserResource::getRouteBaseName().'.*', ManageStaffRoles::getRouteName(),

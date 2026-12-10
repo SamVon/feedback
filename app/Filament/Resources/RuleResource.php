@@ -135,8 +135,7 @@ class RuleResource extends ReadOnlyResource
                 TextColumn::make('popup')->label(__('feedback.status'))
                     ->state(fn (RuleVersion $record): string => ($record->rules['channels']['auto_prompt'] ?? false) ? 'on' : 'off')
                     ->formatStateUsing(fn (string $state): string => __('feedback.rules_states.'.$state))
-                    ->badge()->color(fn (string $state): string => $state === 'on' ? 'success' : 'gray')
-                    ->description(fn (RuleVersion $record): string => 'v'.$record->version.' · '.__('feedback.rules_states.'.$record->status)),
+                    ->badge()->color(fn (string $state): string => $state === 'on' ? 'success' : 'gray'),
                 TextColumn::make('transactions')->label(__('feedback.transaction_type'))
                     ->state(fn (RuleVersion $record): string => static::transactionLabels($record->rules))->placeholder('—')->wrap(),
                 TextColumn::make('operator')->label(__('feedback.operator'))
@@ -149,7 +148,6 @@ class RuleResource extends ReadOnlyResource
             ->recordActions([
                 Action::make('details')->label(__('feedback.details'))
                     ->modalHeading(__('feedback.rules_detail_title'))
-                    ->modalDescription(fn (RuleVersion $record): string => 'v'.$record->version.' · '.__('feedback.rules_states.'.$record->status))
                     ->modalWidth(Width::ThreeExtraLarge)
                     ->extraModalWindowAttributes(['class' => 'eg-rule-detail-modal'])
                     ->modalCancelActionLabel(__('feedback.rules_detail_close'))

@@ -140,8 +140,8 @@ class DateTimeFiltersTest extends FeedbackTest
         $outside->update(['created_at' => '2026-11-24 17:01:00']);
         Livewire::test(ListRatingQuestions::class)->filterTable('history_dates', $this->minuteRange())
             ->assertCanSeeTableRecords([$inside])->assertCanNotSeeTableRecords([$this->survey, $outside]);
-        Livewire::test(ListOtherQuestions::class)->filterTable('latest', false)->filterTable('history_dates', $this->minuteRange())
-            ->assertCanSeeTableRecords($inside->questions()->whereIn('type', ['text', 'choice'])->get())
+        Livewire::test(ListOtherQuestions::class)->filterTable('history_dates', $this->minuteRange())
+            ->assertCanNotSeeTableRecords($inside->questions()->whereIn('type', ['text', 'choice'])->get())
             ->assertCanNotSeeTableRecords($outside->questions()->whereIn('type', ['text', 'choice'])->get());
         $this->rule->update(['updated_at' => '2026-11-24 16:59:59']);
         $insideRule = app(Changes::class)->ruleDraft($this->staff, $this->rule->rules);

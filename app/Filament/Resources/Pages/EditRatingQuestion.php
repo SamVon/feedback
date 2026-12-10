@@ -99,8 +99,8 @@ class EditRatingQuestion extends Page
         return $schema->components([
             TextInput::make('name')->label(__('feedback.name'))->required()->maxLength(200)
                 ->helperText(__('feedback.rating_survey_code_auto'))->visible(fn () => $this->versionId === null)->dehydratedWhenHidden(),
-            TextInput::make('label.en')->label(__('feedback.question').' · English')->required()->maxLength(500),
-            TextInput::make('label.lo')->label(__('feedback.question').' · ລາວ')->required()->maxLength(500),
+            TextInput::make('label.en')->label(__('feedback.question').' · English')->required()->maxLength(30),
+            TextInput::make('label.lo')->label(__('feedback.question').' · ລາວ')->required()->maxLength(30),
             Section::make(__('feedback.rating_options_settings'))->collapsed()->columnSpanFull()->schema([
                 Toggle::make('enabled')->label(__('feedback.question_enabled'))->default(true),
                 Toggle::make('required')->label(__('feedback.answer_required'))->default(true),

@@ -58,7 +58,8 @@ class CustomerServiceLayoutTest extends FeedbackTest
     {
         $this->actingAs($this->staff);
         $this->get(FeedbackCenter::getUrl())->assertOk()->assertSee(CustomerServiceResource::getUrl(), false);
-        $this->get(Settings::getUrl())->assertOk()->assertDontSee(CustomerServiceResource::getUrl(), false);
+        $this->get(Settings::getUrl())->assertOk()->assertSee(CustomerServiceResource::getUrl(), false);
+        $this->get(CustomerServiceResource::getUrl())->assertOk()->assertSee(Settings::getUrl(), false);
         $service = ChannelPolicy::customerService($this->rule->rules);
         $service['name'] = ['en' => 'Latest feedback', 'lo' => 'ຄຳຄິດເຫັນລ່າສຸດ'];
         $draft = app(Changes::class)->ruleDraft($this->staff, array_replace($this->rule->rules, ['customer_service' => $service]));
