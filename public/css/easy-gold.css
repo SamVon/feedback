@@ -1003,6 +1003,14 @@
     font-size: 14px !important;
 }
 
+/* Custom answer cells use the same inline inset as Filament's column headers. */
+:is(.eg-feedback-report-table, .eg-feedback-sheet) :is(.fi-ta-cell-question, .fi-ta-cell-rating, .fi-ta-cell-selected-answers, .fi-ta-cell-feedback-text) {
+    padding-inline: 0.75rem;
+    vertical-align: top;
+}
+.eg-feedback-report-table .eg-customer-answer-values { padding-block: 0; }
+:is(.eg-feedback-report-table, .eg-feedback-sheet) .eg-feedback-answer-cell ul { padding-inline-start: 0; }
+
 /* Rating question editor: group related settings and keep fields readable. */
 .eg-rating-editor .eg-editor-card:first-of-type { width: 100%; }
 .eg-rating-editor .eg-editor-card:first-of-type > .fi-sc { gap: 22px 24px; }

@@ -12,7 +12,9 @@
                                 <span class="eg-customer-stars" role="img" aria-label="{{ $answer->rating_value }} / 5">
                                     @for ($star = 1; $star <= 5; $star++)<span @class(['eg-customer-star-empty' => $star > $answer->rating_value]) aria-hidden="true">★</span>@endfor
                                 </span>
-                                <span class="eg-customer-rating-value">{{ $answer->rating_value }} / 5</span>
+                                @unless ($getLivewire() instanceof \App\Filament\Pages\FeedbackReports)
+                                    <span class="eg-customer-rating-value">{{ $answer->rating_value }} / 5</span>
+                                @endunless
                             @else
                                 —
                             @endif

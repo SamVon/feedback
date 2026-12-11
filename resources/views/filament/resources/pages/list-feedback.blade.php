@@ -3,8 +3,6 @@
         <nav class="eg-customer-detail-breadcrumb eg-feedback-breadcrumb" aria-label="{{ __('feedback.feedback_history') }}">
             <a href="{{ \App\Filament\Pages\FeedbackCenter::getUrl() }}">{{ __('feedback.feedback_center') }}</a>
             <span aria-hidden="true">›</span>
-            <a href="{{ \App\Filament\Pages\FeedbackReports::entryUrl() }}">{{ __('feedback.feedback_report') }}</a>
-            <span aria-hidden="true">›</span>
             <span aria-current="page">{{ __('feedback.feedback_history') }}</span>
         </nav>
         @include('filament.partials.feedback-tabs', ['active' => 'feedback'])
