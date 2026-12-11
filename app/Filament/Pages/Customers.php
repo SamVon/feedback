@@ -160,7 +160,7 @@ class Customers extends Page implements HasTable
             TextColumn::make('latestFilteredResponse.version.survey.name')->label(__('feedback.survey'))->wrap()->placeholder('—')->visible(fn (): bool => auth()->user()->can('feedback.read')),
             ViewColumn::make('question')->label(__('feedback.question'))->view('filament.partials.customer-answer-values', ['answerField' => 'question'])->visible(fn (): bool => auth()->user()->can('feedback.read')),
             ViewColumn::make('rating')->label(__('feedback.rating'))->view('filament.partials.customer-answer-values', ['answerField' => 'rating'])->visible(fn (): bool => auth()->user()->can('feedback.read')),
-            ViewColumn::make('selected_answers')->label(__('feedback.customer_selected_answers'))->view('filament.partials.customer-answer-values', ['answerField' => 'selected_answers'])->visible(fn (): bool => auth()->user()->can('feedback.read')),
+            ViewColumn::make('selected_answers')->label(__('feedback.customer_selected_answers'))->view('filament.partials.customer-selected-answers')->visible(fn (): bool => auth()->user()->can('feedback.read')),
             ViewColumn::make('feedback_text')->label(__('feedback.customer_additional_feedback'))->view('filament.partials.customer-answer-values', ['answerField' => 'feedback_text'])->visible(fn (): bool => auth()->user()->can('feedback.read')),
         ])->defaultSort(fn (Builder $query): Builder => $query->orderByDesc('cohort_members.latest_at')->orderByDesc('cohort_members.id'))->paginated([10, 25, 50])->columnManager(false)
             ->searchable()
