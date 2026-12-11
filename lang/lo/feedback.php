@@ -142,7 +142,7 @@ return [
     'new_survey' => 'ສ້າງແບບສອບຖາມ',
     'new_rules' => 'ສ້າງ',
     'edit_rules' => 'ແກ້ໄຂເງື່ອນໄຂການສະແດງ',
-    'rules_popup_tab' => 'ການຕັ້ງຄາ ແລະ ກຳນົດເງືອນໄຂການສະແດງ',
+    'rules_popup_tab' => 'ການຕັ້ງຄ່າ ແລະ ກຳນົດເງືອນໄຂການສະແດງ',
     'rules_daily_tab' => 'ກຳນົດຈຳນວນຄັ້ງໃນການຕອບຄຳຖາມ',
     'daily_limit' => 'ຄວາມຖີ່ຕໍ່ວັນ (Frequency Limit)',
     'daily_limit_per_day' => 'ຄວາມຖີ່/ວັນ',

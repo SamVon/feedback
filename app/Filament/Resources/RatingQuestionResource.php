@@ -73,7 +73,10 @@ class RatingQuestionResource extends SurveyResource
         }
         $columns[] = TextColumn::make('version')->label(__('feedback.version'))->sortable();
         $columns[] = TextColumn::make('status')->label(__('feedback.status'))
-            ->formatStateUsing(fn (string $state): string => __('feedback.rating_version_states.'.$state))->badge();
+            ->formatStateUsing(fn (string $state): string => __('feedback.rating_version_states.'.$state))->badge()
+            ->color(fn (string $state): string => match ($state) {
+                'draft' => 'gray', 'submitted' => 'warning', 'approved' => 'info', 'published' => 'success', default => 'gray',
+            });
         $columns[] = TextColumn::make('usage')->label(__('feedback.rating_usage'))
             ->state(fn (SurveyVersion $record): string => self::isReadyForUse($record) ? 'ready' : 'unused')
             ->formatStateUsing(fn (string $state): string => __('feedback.rating_usage_states.'.$state))
